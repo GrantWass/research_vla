@@ -36,3 +36,5 @@ venv/
 
 # Local small-GPU profile (scripts/lowvram.sh)
 .lowvram.env
+real_robot_logs/
+.vercel

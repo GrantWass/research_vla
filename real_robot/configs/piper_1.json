@@ -1,0 +1,53 @@
+{
+  "_note": "Piper robot 1 (single arm). Joint limits from the Piper spec sheet (J1 +-150, J2 0..180, J3 -170..0; J2 lower / J3 upper widened by 0.1 rad because both arms read about -2 deg / +2 deg at rest (2026-10-06, firmware S-V1.8-3), J4 +-100, J5 +-70, J6 +-120 deg), gripper stroke 0..0.07 m: VERIFY against your firmware/manual, then set verified=true. Mapping is identity (policy trained in Piper units). CAN name from piper_sdk can_activate.sh; camera devices: ls /dev/v4l/by-id (stable across reboots, unlike indices).",
+  "arms": {
+    "arm": "can0"
+  },
+  "joint_lower": [
+    -2.618,
+    -0.1,
+    -2.967,
+    -1.745,
+    -1.22,
+    -2.094,
+    0.0
+  ],
+  "joint_upper": [
+    2.618,
+    3.14,
+    0.1,
+    1.745,
+    1.22,
+    2.094,
+    0.07
+  ],
+  "max_step_delta": [
+    0.03,
+    0.03,
+    0.03,
+    0.05,
+    0.05,
+    0.05,
+    0.01
+  ],
+  "abort_delta": 0.5,
+  "gripper_sim_range": [
+    0.0,
+    0.07
+  ],
+  "gripper_real_range": [
+    0.0,
+    0.07
+  ],
+  "control_hz": 25.0,
+  "camera_names": [
+    "cam_high",
+    "cam_wrist"
+  ],
+  "cameras": {
+    "cam_high": "/dev/v4l/by-id/FILL_ME",
+    "cam_wrist": "/dev/v4l/by-id/FILL_ME"
+  },
+  "arm_speed_percent": 30,
+  "verified": false
+}
