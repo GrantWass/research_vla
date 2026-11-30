@@ -1,7 +1,7 @@
 """Blind live A/B of two generalist checkpoints, one subtask per trial.
 
   PY=~/lerobot_robot_piper/.venv/bin/python
-  $PY generalist/ab_trial.py init SESSION          # random hidden A/B mapping + trial plan
+  $PY generalist/ab_trial.py init SESSION [--arms run3_run4|steps|partial]  # hidden A/B mapping + trial plan
   $PY generalist/ab_trial.py next SESSION          # what the next trial is, how to set the scene
   $PY generalist/ab_trial.py run SESSION [--dry]   # hover, snapshot, run it, snapshot, log
   $PY generalist/ab_trial.py grade SESSION ID OUTCOME [NOTE]   # success|partial|fail|unsafe
@@ -53,6 +53,35 @@ PROMPTS = [  # (prompt, kind, layout hint)
     ("pick up the needoh", "heldout", "needoh + 2 other objects"),
     ("take the duck out of the bowl", "heldout", "duck inside the bowl + 2 other objects"),
 ]
+RUN3 = "outputs/generalist_v2_rel_lora32_2ep_20261124-2008/checkpoints/015332/pretrained_model_merged"
+RUN4 = "outputs/generalist_v2_1w_rel_lora32_2ep_20261126-1810/checkpoints/015332/pretrained_model_merged"
+S = lambda name: os.path.join(SOCK_DIR, name)  # noqa: E731
+# Round-2 prompts as voice_agent sends them (skills.to_policy of the planner's prompt). Layout hints include the known
+# weak spots: push direction from one layout, duck next to the orange.
+PROMPTS_R2 = [
+    ("put the duck in the bowl", "round1", "duck + bowl + 2 other objects"),
+    ("pick up the yellow duck", "round1", "duck with the orange right next to it + 1 other object"),
+    ("take the orange out of the bowl", "round1", "orange inside the bowl + 2 other objects"),
+    ("push the rubik's cube left", "round1", "cube in the middle, room on both sides"),
+    ("push the rubik's cube right", "round1", "SAME layout as the push-left pair"),
+    ("push the duck left", "round2", "duck in the middle, room on both sides"),
+    ("put the duck in the bowl and then put the needoh on top of it", "round2", "duck + needoh + bowl, apart"),
+    ("put the orange in the bowl", "heldout", "orange + bowl + 2 other objects"),
+]
+# --arms presets for init (generalist/ARM_TESTS.md). Each arm is a policy server socket; start the servers first.
+ARMSETS = {
+    "run1_run2": {"models": MODELS, "prompts": PROMPTS},
+    "run3_run4": {"prompts": PROMPTS_R2, "models": {
+        "run3": {"ckpt": RUN3, "sock": S("generalist.sock"), "about": "rounds 1+2, 41 wordings"},
+        "run4": {"ckpt": RUN4, "sock": S("gen_run4.sock"), "about": "rounds 1+2, one wording per task"}}},
+    "steps": {"prompts": PROMPTS_R2, "models": {
+        "steps10": {"ckpt": RUN3, "sock": S("generalist.sock"), "about": "run 3, 10 denoising steps (compiled)"},
+        "steps3": {"ckpt": RUN3, "sock": S("gen_steps3.sock"), "about": "run 3, 3 denoising steps (compiled)"}}},
+    "partial": {"prompts": PROMPTS_R2, "models": {
+        "full3": {"ckpt": RUN3, "sock": S("gen_steps3.sock"), "about": "run 3, 3 steps, every call full"},
+        "partial3": {"ckpt": RUN3, "sock": S("gen_partial_proxy.sock"),
+                     "about": "run 3, 3 steps, skip_proxy --partial -> partial_policy (judge picks partial calls)"}}},
+}
 OUTCOMES = ("success", "partial", "fail", "unsafe")
 TRIAL_FIELDS = ["id", "time", "label", "pair", "prompt", "kind", "status", "left_hover", "steps",
                 "max_dev_deg", "limit_clips", "rate_clips", "safety_events", "rc", "dir"]
@@ -81,17 +110,38 @@ def append(session, name, row, fields):
         w.writerow(row)
 
 
+def arms(session):
+    """The session's arm set (saved by init --arms); sessions made before presets used MODELS/PROMPTS."""
+    p = os.path.join(sdir(session), "arms.json")
+    return json.load(open(p)) if os.path.exists(p) else {"models": MODELS, "prompts": PROMPTS}
+
+
+def max_steps_for(prompt):
+    """voice_agent's per-skill caps (skills.MAX_STEPS): most round-2 skills don't end at the hover."""
+    if " and then " in prompt:
+        return 2400
+    if prompt.startswith("push "):
+        return 1050
+    return 900
+
+
 def init(a):
     d = sdir(a.session)
     if os.path.exists(d):
         raise SystemExit(f"{d} exists: pick a new session name")
+    preset = ARMSETS[a.arms]
+    MODELS_, PROMPTS_ = preset["models"], preset["prompts"]
+    missing = [m for m, v in MODELS_.items() if not os.path.exists(v["sock"])]
+    if missing:
+        print(f"warning: no server yet for {missing} (start them before `run`)")
     os.makedirs(d)
+    json.dump({"preset": a.arms, "models": MODELS_, "prompts": PROMPTS_}, open(os.path.join(d, "arms.json"), "w"), indent=1)
     rng = random.Random()
-    models = list(MODELS)
+    models = list(MODELS_)
     rng.shuffle(models)
     mapping = {"A": models[0], "B": models[1]}
     plan, n = [], 0
-    for pair, (prompt, kind, hint) in enumerate(PROMPTS, 1):
+    for pair, (prompt, kind, hint) in enumerate(PROMPTS_, 1):
         order = ["A", "B"]
         rng.shuffle(order)
         for k, label in enumerate(order):
@@ -100,9 +150,9 @@ def init(a):
                          "layout": hint if k == 0 else f"restore pair {pair}'s layout (photo of trial {n - 1})"})
     json.dump(mapping, open(os.path.join(d, "mapping.json"), "w"))
     json.dump({"created": time.strftime("%Y-%m-%d %H:%M"), "trials": plan,
-               "models": {m: {k: v for k, v in MODELS[m].items() if k != "sock"} for m in MODELS}},
+               "models": {m: {k: v for k, v in MODELS_[m].items() if k != "sock"} for m in MODELS_}},
               open(os.path.join(d, "plan.json"), "w"), indent=1)
-    print(f"session {a.session}: {len(plan)} trials ({len(PROMPTS)} prompts x A/B, order randomized); mapping hidden")
+    print(f"session {a.session} ({a.arms}): {len(plan)} trials ({len(PROMPTS_)} prompts x A/B, order randomized); mapping hidden")
     return 0
 
 
@@ -168,7 +218,7 @@ def run(a):
         print("all trials run")
         return 0
     mapping = load(a.session, "mapping.json")
-    m = MODELS[mapping[t["label"]]]
+    m = arms(a.session)["models"][mapping[t["label"]]]
     if not os.path.exists(m["sock"]):
         raise SystemExit(f"model {t['label']}'s policy server is not running (socket missing)")
     config = a.config or CONFIG
@@ -189,7 +239,7 @@ def run(a):
     argv = [PY, "-m", "real_robot.subtask_run", "--backend", "piper", "--config", config,
             "--lerobot", m["ckpt"], "--base-offset-deg", "90", "--noise-seed", "0", "--end-pose-state",
             "--camera-map", "cam_high:base,cam_wrist:wrist", "--policy-server", m["sock"],
-            "--instruction", t["prompt"], "--max-steps", "900", "--execute-steps", "8", "--speed", "1.0",
+            "--instruction", t["prompt"], "--max-steps", str(max_steps_for(t["prompt"])), "--execute-steps", "8", "--speed", "1.0",
             "--async", "--blend-steps", "4", "--smooth-hz", "2", "--log-dir", os.path.join(tdir, "run")]
     if not a.dry:
         argv += ["--live", "--yes"]
@@ -261,10 +311,11 @@ def reveal(a):
         raise SystemExit(f"grade every trial first (ungraded: {missing}; unrun trials left: {bool(next_trial(a.session))})")
     mapping = load(a.session, "mapping.json")
     score = {"success": 1.0, "partial": 0.5, "fail": 0.0, "unsafe": 0.0}
-    print("mapping:", ", ".join(f"{k} = {v} ({MODELS[v]['about']})" for k, v in sorted(mapping.items())))
+    M = arms(a.session)["models"]
+    print("mapping:", ", ".join(f"{k} = {v} ({M[v]['about']})" for k, v in sorted(mapping.items())))
     for label in ("A", "B"):
         mine = [r for r in trials if r["label"] == label]
-        for kind in ("trained", "heldout"):
+        for kind in sorted({r["kind"] for r in trials}):
             k = [r for r in mine if r["kind"] == kind]
             s = sum(score[g[int(r['id'])]["outcome"]] for r in k)
             print(f"  {label} {mapping[label]} {kind:8}: {s:.1f} / {len(k)}  "
@@ -278,8 +329,11 @@ def reveal(a):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("init", "next", "status", "reveal"):
+    for c in ("next", "status", "reveal"):
         sub.add_parser(c).add_argument("session")
+    it = sub.add_parser("init")
+    it.add_argument("session")
+    it.add_argument("--arms", default="run1_run2", choices=sorted(ARMSETS), help="which two policies to compare")
     r = sub.add_parser("run")
     r.add_argument("session")
     r.add_argument("--dry", action="store_true", help="no motion: runner without --live, not logged")
