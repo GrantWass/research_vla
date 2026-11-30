@@ -306,6 +306,11 @@ def sample(a):
             x = ds[lo + t]
             it = {"state": st[t], "images": {c: (x[f"observation.images.{c}"].permute(1, 2, 0).numpy() * 255)
                                              .astype(np.uint8) for c in ("base", "wrist")}}
+            if a.swap:  # half the noises under the true task, half under another task's instruction
+                wrong = swap_task(task, E, t)
+                c10.append(np.concatenate([draw(it, task, 1.0, 0, 10)[: a.n // 2], draw(it, wrong, 1.0, 0, 10)[: a.n // 2]]))
+                rows.append({"episode": e, "frame": t, "idx": lo + t, "task": task, "wrong": wrong})
+                continue
             t0 = time.perf_counter(); c10.append(draw(it, task, 1.0, 0, 10)); torch.cuda.synchronize()
             lat["10"].append(time.perf_counter() - t0)
             if not a.quick:
@@ -319,6 +324,111 @@ def sample(a):
     np.savez_compressed(a.out, c10=np.stack(c10).astype(np.float32), **extra, **arrays,
                         meta=json.dumps({"items": rows, "stride": a.stride, "n": a.n, "H": a.H, "ckpt": a.ckpt,
                                          "latency_ms_median_n16": {k: 1000 * float(np.median(v)) for k, v in lat.items() if v}}))
+
+
+def train6(a):
+    """v6: fine-tune v4 on run 5's own samples from training episodes, half drawn under the true instruction and half
+    under another task's. Candidates = demo + hold still + the 16 samples, target softmax(-d/tau): the wrong-prompt
+    samples teach which motion the instruction asks for in this exact scene."""
+    import torch
+    z = np.load(a.samples, allow_pickle=True)
+    items = json.loads(str(z["meta"]))["items"]
+    P = z["c10"][:, :, :K]
+    demo = np.stack([z[f"act_{it['episode']}"][it["frame"]:it["frame"] + K] for it in items])
+    state = np.stack([z[f"st_{it['episode']}"][it["frame"]] for it in items]).astype(np.float32)
+    hold = np.repeat(state[:, None, :7], K, 1)[:, None]
+    cands = np.concatenate([demo[:, None], hold, P], 1)
+    D = dist(cands, demo[:, None]).astype(np.float32)
+    CF = chunk_feat(cands, state[:, None].repeat(cands.shape[1], 1)).astype(np.float32)
+    X = frame_feats(items, a.dataset, a.cache)
+    h, voc, cfg = load(a.init)
+    h.train()
+    dev = "cuda"
+    T = lambda v: torch.tensor(v, device=dev)  # noqa: E731
+    Xt, St, Ct, Dt = T(X), T(state), T(CF), T(D)
+    tid = T(np.array([voc.tid(it["task"]) for it in items])); bow = T(np.stack([voc.bow(it["task"]) for it in items]))
+    opt = torch.optim.AdamW(h.parameters(), lr=a.lr, weight_decay=1e-2)
+    half = P.shape[1] // 2
+    print(f"{len(items)} frames; wrong-prompt samples mean d {D[:, 2 + half:].mean():.4f} vs true {D[:, 2:2 + half].mean():.4f}", flush=True)
+    for ep in range(a.epochs):
+        perm = torch.randperm(len(items), device=dev); tot = 0
+        for b in range(0, len(items), 64):
+            j = perm[b:b + 64]
+            sc = h(Xt[j] + 0.05 * torch.randn_like(Xt[j]), St[j], Ct[j], tid[j], bow[j])
+            loss = -(torch.softmax(-Dt[j] / cfg["tau"], -1) * torch.log_softmax(sc, -1)).sum(-1).mean()
+            opt.zero_grad(); loss.backward(); opt.step(); tot += loss.item() * len(j)
+        print(f"epoch {ep} loss {tot / len(items):.4f}", flush=True)
+    os.makedirs(a.out, exist_ok=True)
+    torch.save(h.state_dict(), os.path.join(a.out, "head.pt"))
+    json.dump({**cfg, "init": a.init, "from_samples": a.samples, "lr": a.lr, "epochs": a.epochs},
+              open(os.path.join(a.out, "config.json"), "w"), indent=1)
+
+
+def done(a):
+    """Subtask-done detector: DINOv2 frame + task words -> P(the demo ends within --horizon frames).
+    Trained on training episodes, scored on held-out: how many frames before the demo's end it fires (calls saved
+    vs running to the step cap) and how often it fires too early."""
+    import torch
+    E = episodes(a.dataset); H = heldout()
+    voc = Vocab([t for t, *_ in E.values()])
+    z = np.load(a.cache); idx = z["idx"]; Xall = z["X"]
+    pos = {int(i): n for n, i in enumerate(idx)}
+    def rows(eps):
+        R = []
+        for e in eps:
+            t, lo, hi = E[e]
+            for i in range(lo, hi, a.every):
+                if i in pos:
+                    R.append((e, i - lo, hi - lo, t, pos[i]))
+        return R
+    def feats(R):
+        return np.concatenate([Xall[[r[4] for r in R]], np.stack([voc.bow(r[3]) for r in R]),
+                               np.array([[r[1] / 900.0] for r in R], np.float32)], 1).astype(np.float32)
+    Rt, Rh = rows([e for e in E if e not in H]), rows(sorted(H))
+    Ft, Fh = feats(Rt), feats(Rh)
+    yt = np.array([r[2] - r[1] <= a.horizon for r in Rt], np.float32)
+    mu, sd = Ft.mean(0), Ft.std(0) + 1e-5
+    dev = "cuda"
+    net = torch.nn.Sequential(torch.nn.Linear(Ft.shape[1], 256), torch.nn.GELU(), torch.nn.Dropout(0.3), torch.nn.Linear(256, 1)).to(dev)
+    opt = torch.optim.AdamW(net.parameters(), lr=1e-3, weight_decay=1e-2)
+    x, y = torch.tensor((Ft - mu) / sd, device=dev), torch.tensor(yt, device=dev)
+    w = torch.tensor((1 - yt.mean()) / yt.mean(), device=dev)
+    for _ in range(a.epochs):
+        perm = torch.randperm(len(x), device=dev)
+        for b in range(0, len(x), 256):
+            j = perm[b:b + 256]
+            loss = torch.nn.functional.binary_cross_entropy_with_logits(net(x[j] + 0.1 * torch.randn_like(x[j])).squeeze(-1), y[j], pos_weight=w)
+            opt.zero_grad(); loss.backward(); opt.step()
+    net.eval()
+    with torch.no_grad():
+        p = torch.sigmoid(net(torch.tensor((Fh - mu) / sd, device=dev)).squeeze(-1)).cpu().numpy()
+    rep = {"horizon": a.horizon, "every": a.every, "train_frames": len(Rt), "heldout_episodes": len(H), "thresholds": []}
+    for th in (0.5, 0.7, 0.8, 0.9, 0.95):
+        per = []
+        for e in sorted(H):
+            m = [k for k, r in enumerate(Rh) if r[0] == e]
+            n = Rh[m[0]][2]
+            run = 0; fire = None
+            for k in m:  # fire after 3 consecutive positives (~0.4 s), like the hover stop's settle time
+                run = run + 1 if p[k] > th else 0
+                if run >= 3:
+                    fire = Rh[k][1]; break
+            per.append({"episode": e, "skill": skill(E[e][0]), "len": n, "fires_at": fire,
+                        "early_by": None if fire is None else n - fire})
+        early = [x["early_by"] for x in per if x["early_by"] is not None]
+        rep["thresholds"].append({"p_min": th, "fired": len(early), "of": len(per),
+                                  "median_frames_before_end": float(np.median(early)) if early else None,
+                                  "too_early_(>90 frames)": int(sum(x > 90 for x in early)), "episodes": per})
+    for r in rep["thresholds"]:
+        print({k: v for k, v in r.items() if k != "episodes"})
+    json.dump(rep, open(a.out, "w"), indent=1)
+
+
+def swap_task(task, E, seed):
+    tasks = sorted({t for t, *_ in E.values()} - {task})
+    same = [t for t in tasks if skill(t) == skill(task)]
+    pool = same if same else tasks
+    return pool[seed % len(pool)]
 
 
 def boot(diff_by_ep, n=2000, seed=0):
@@ -505,6 +615,7 @@ def main(argv=None) -> int:
     d.add_argument("--every", type=int, default=4)
     s = sub.add_parser("sample"); s.add_argument("--ckpt", required=True); s.add_argument("--out", required=True)
     s.add_argument("--episodes", default="heldout"); s.add_argument("--stride", type=int, default=6)
+    s.add_argument("--swap", action="store_true", help="n/2 noises under the true task + n/2 under another task (v6 data)")
     s.add_argument("--quick", action="store_true", help="only the 10-step scale-1 draw (skip-judge labels)")
     s.add_argument("--n", type=int, default=16); s.add_argument("--H", type=int, default=50)
     se = sub.add_parser("select"); se.add_argument("--samples", required=True); se.add_argument("--models", required=True)
@@ -513,9 +624,13 @@ def main(argv=None) -> int:
     j = sub.add_parser("judge"); j.add_argument("--train", required=True); j.add_argument("--samples", required=True)
     j.add_argument("--out", required=True); j.add_argument("--eps", type=float, default=0.02); j.add_argument("--epochs", type=int, default=40)
     j.add_argument("--inputs", default="full", help="full | scalar (task words + cheap signals) | pca<k> (scalar + k image PCs)")
+    t6 = sub.add_parser("train6"); t6.add_argument("--samples", required=True); t6.add_argument("--init", required=True)
+    t6.add_argument("--out", required=True); t6.add_argument("--epochs", type=int, default=8); t6.add_argument("--lr", type=float, default=1e-4)
+    dn = sub.add_parser("done"); dn.add_argument("--out", required=True); dn.add_argument("--horizon", type=int, default=30)
+    dn.add_argument("--every", type=int, default=4); dn.add_argument("--epochs", type=int, default=30)
     a = ap.parse_args(argv)
     os.makedirs(OUT, exist_ok=True)
-    {"feats": feats, "train": train, "demo": demo_eval, "sample": sample, "select": select, "skip": skip, "judge": judge}[a.cmd](a)
+    {"feats": feats, "train": train, "demo": demo_eval, "sample": sample, "select": select, "skip": skip, "judge": judge, "train6": train6, "done": done}[a.cmd](a)
     return 0
 
 

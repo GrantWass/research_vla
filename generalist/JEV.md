@@ -67,3 +67,52 @@ The compiled live server measured 82 ms against 107 ms per call (jev-improve/STA
 3. **Done detector** (subtask finished, so stop calling): pushes and stacks currently run to their step caps.
 4. **Verifier:** it needs training signal that depends on the instruction, for example policy samples under swapped
    prompts, or progress toward the goal. Demos alone don't ground it.
+
+## Live-ready pieces, without the arm (2026-11-30 afternoon)
+
+### Shadow skip proxy (`real_robot/skip_proxy.py`)
+A socket proxy between voice_agent/runner and the policy server. It forwards every message.
+- **Shadow (default):** before each call it decides whether it *would* skip, using the plan-tracking rule (tol 0.0287
+  rad = offline q0.4, gripper gate, at most 1 reuse). The fresh call still runs, so the log records the true label
+  `dev` (old window vs fresh chunk). No behaviour change.
+- **`--act`:** answers skipped calls from the old chunk. Use it only after a shadow run, with the owner at the arm.
+- **Report:** `python -m real_robot.skip_proxy --report --log <jsonl>`.
+- **Plumbing test with no arm** (`generalist/shadow_replay.py`): replays a recorded episode through the proxy at live
+  call spacing into the compiled run 3 server. Run 3 trained on these episodes, so this checks the plumbing, not the
+  accuracy.
+
+| server | episode | would skip | skips within 0.02 rad of fresh | gripper conflicts on skips | median call |
+|---|---|---|---|---|---|
+| 10 steps | 74 push | 55% | 96% | 0 | 112 ms |
+| 10 steps | 3 bowl | 68% | 79% | 0 | 111 ms |
+| 10 steps | 103 stack | 61% | 86% | 2 | 112 ms |
+| 3 steps | 74 / 3 / 103 | 54 / 65 / 65% | 96 / 85 / 86% | 0 | 88 ms |
+
+- **Compiled, through IPC:** a 3-step call takes 88 ms against 112 ms at 10 steps (-21%).
+- **Arm session, step 1:** start the proxy, point voice_agent's `--socket` at it, and run as usual.
+
+```bash
+~/lerobot_robot_piper/.venv/bin/python -m real_robot.skip_proxy --log outputs/gen_jev/shadow_live.jsonl
+```
+
+- **Step 2:** restart the server with `--denoise-steps 3` for the 3-vs-10 A/B.
+
+### Done detector (`gen_jev done`, `results/done_eval.json`)
+DINOv2 frame features + task words + elapsed time give P(the demo ends within 30 frames). It fires after 3 positives in
+a row.
+
+On held-out episodes at p>0.8 it fired on 13 of 18, a median 15 frames before the end, and never more than 90 frames
+early:
+- **Stacks:** 9 and 44 frames before the end. Against the 2,400-step cap that would end a stack around 1,000 steps.
+- **Pushes:** missed 3 of 4. Pushes are the capped skill where it matters most.
+
+Offline only: live, the policy may never reach the demo's final picture. Needs a shadow log before it stops anything.
+
+### Verifier v6 (policy samples under swapped prompts): no gain
+- **Data:** run 5 sampled on 46 training episodes, 8 noises under the true task and 8 under another task. Fine-tuned
+  from v4.
+- **Held-out best of 16:** 0.0652 against single 0.0658 (CI includes 0). Demo check 56%.
+- **Why:** on its own training episodes run 5's true-prompt samples are 0.025 from the demo; held-out they are 0.066.
+  That is the same train/held-out shift that closed cube v3.
+- **Verifier line closed for the generalist** until there are many more held-out-style episodes, or a scorer of goal
+  progress instead of demo similarity.

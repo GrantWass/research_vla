@@ -1,0 +1,683 @@
+{
+ "horizon": 30,
+ "every": 4,
+ "train_frames": 12686,
+ "heldout_episodes": 18,
+ "thresholds": [
+  {
+   "p_min": 0.5,
+   "fired": 14,
+   "of": 18,
+   "median_frames_before_end": 18.5,
+   "too_early_(>90 frames)": 1,
+   "episodes": [
+    {
+     "episode": 3,
+     "skill": "in the bowl",
+     "len": 429,
+     "fires_at": 344,
+     "early_by": 85
+    },
+    {
+     "episode": 11,
+     "skill": "in the bowl",
+     "len": 503,
+     "fires_at": 500,
+     "early_by": 3
+    },
+    {
+     "episode": 19,
+     "skill": "in the bowl",
+     "len": 648,
+     "fires_at": 568,
+     "early_by": 80
+    },
+    {
+     "episode": 23,
+     "skill": "in the bowl",
+     "len": 507,
+     "fires_at": 496,
+     "early_by": 11
+    },
+    {
+     "episode": 27,
+     "skill": "next to",
+     "len": 599,
+     "fires_at": 588,
+     "early_by": 11
+    },
+    {
+     "episode": 31,
+     "skill": "next to",
+     "len": 685,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 35,
+     "skill": "next to",
+     "len": 545,
+     "fires_at": 532,
+     "early_by": 13
+    },
+    {
+     "episode": 43,
+     "skill": "take",
+     "len": 437,
+     "fires_at": 404,
+     "early_by": 33
+    },
+    {
+     "episode": 51,
+     "skill": "pick up",
+     "len": 827,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 59,
+     "skill": "pick up",
+     "len": 391,
+     "fires_at": 376,
+     "early_by": 15
+    },
+    {
+     "episode": 65,
+     "skill": "push",
+     "len": 465,
+     "fires_at": 440,
+     "early_by": 25
+    },
+    {
+     "episode": 70,
+     "skill": "push",
+     "len": 737,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 74,
+     "skill": "push",
+     "len": 562,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 78,
+     "skill": "push",
+     "len": 487,
+     "fires_at": 484,
+     "early_by": 3
+    },
+    {
+     "episode": 99,
+     "skill": "in the bowl",
+     "len": 438,
+     "fires_at": 416,
+     "early_by": 22
+    },
+    {
+     "episode": 101,
+     "skill": "in the bowl",
+     "len": 335,
+     "fires_at": 8,
+     "early_by": 327
+    },
+    {
+     "episode": 103,
+     "skill": "stack",
+     "len": 965,
+     "fires_at": 956,
+     "early_by": 9
+    },
+    {
+     "episode": 106,
+     "skill": "stack",
+     "len": 1144,
+     "fires_at": 1096,
+     "early_by": 48
+    }
+   ]
+  },
+  {
+   "p_min": 0.7,
+   "fired": 13,
+   "of": 18,
+   "median_frames_before_end": 18.0,
+   "too_early_(>90 frames)": 1,
+   "episodes": [
+    {
+     "episode": 3,
+     "skill": "in the bowl",
+     "len": 429,
+     "fires_at": 404,
+     "early_by": 25
+    },
+    {
+     "episode": 11,
+     "skill": "in the bowl",
+     "len": 503,
+     "fires_at": 500,
+     "early_by": 3
+    },
+    {
+     "episode": 19,
+     "skill": "in the bowl",
+     "len": 648,
+     "fires_at": 568,
+     "early_by": 80
+    },
+    {
+     "episode": 23,
+     "skill": "in the bowl",
+     "len": 507,
+     "fires_at": 496,
+     "early_by": 11
+    },
+    {
+     "episode": 27,
+     "skill": "next to",
+     "len": 599,
+     "fires_at": 592,
+     "early_by": 7
+    },
+    {
+     "episode": 31,
+     "skill": "next to",
+     "len": 685,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 35,
+     "skill": "next to",
+     "len": 545,
+     "fires_at": 532,
+     "early_by": 13
+    },
+    {
+     "episode": 43,
+     "skill": "take",
+     "len": 437,
+     "fires_at": 404,
+     "early_by": 33
+    },
+    {
+     "episode": 51,
+     "skill": "pick up",
+     "len": 827,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 59,
+     "skill": "pick up",
+     "len": 391,
+     "fires_at": 376,
+     "early_by": 15
+    },
+    {
+     "episode": 65,
+     "skill": "push",
+     "len": 465,
+     "fires_at": 440,
+     "early_by": 25
+    },
+    {
+     "episode": 70,
+     "skill": "push",
+     "len": 737,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 74,
+     "skill": "push",
+     "len": 562,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 78,
+     "skill": "push",
+     "len": 487,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 99,
+     "skill": "in the bowl",
+     "len": 438,
+     "fires_at": 420,
+     "early_by": 18
+    },
+    {
+     "episode": 101,
+     "skill": "in the bowl",
+     "len": 335,
+     "fires_at": 8,
+     "early_by": 327
+    },
+    {
+     "episode": 103,
+     "skill": "stack",
+     "len": 965,
+     "fires_at": 956,
+     "early_by": 9
+    },
+    {
+     "episode": 106,
+     "skill": "stack",
+     "len": 1144,
+     "fires_at": 1100,
+     "early_by": 44
+    }
+   ]
+  },
+  {
+   "p_min": 0.8,
+   "fired": 13,
+   "of": 18,
+   "median_frames_before_end": 15.0,
+   "too_early_(>90 frames)": 0,
+   "episodes": [
+    {
+     "episode": 3,
+     "skill": "in the bowl",
+     "len": 429,
+     "fires_at": 404,
+     "early_by": 25
+    },
+    {
+     "episode": 11,
+     "skill": "in the bowl",
+     "len": 503,
+     "fires_at": 500,
+     "early_by": 3
+    },
+    {
+     "episode": 19,
+     "skill": "in the bowl",
+     "len": 648,
+     "fires_at": 568,
+     "early_by": 80
+    },
+    {
+     "episode": 23,
+     "skill": "in the bowl",
+     "len": 507,
+     "fires_at": 496,
+     "early_by": 11
+    },
+    {
+     "episode": 27,
+     "skill": "next to",
+     "len": 599,
+     "fires_at": 592,
+     "early_by": 7
+    },
+    {
+     "episode": 31,
+     "skill": "next to",
+     "len": 685,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 35,
+     "skill": "next to",
+     "len": 545,
+     "fires_at": 532,
+     "early_by": 13
+    },
+    {
+     "episode": 43,
+     "skill": "take",
+     "len": 437,
+     "fires_at": 404,
+     "early_by": 33
+    },
+    {
+     "episode": 51,
+     "skill": "pick up",
+     "len": 827,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 59,
+     "skill": "pick up",
+     "len": 391,
+     "fires_at": 376,
+     "early_by": 15
+    },
+    {
+     "episode": 65,
+     "skill": "push",
+     "len": 465,
+     "fires_at": 448,
+     "early_by": 17
+    },
+    {
+     "episode": 70,
+     "skill": "push",
+     "len": 737,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 74,
+     "skill": "push",
+     "len": 562,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 78,
+     "skill": "push",
+     "len": 487,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 99,
+     "skill": "in the bowl",
+     "len": 438,
+     "fires_at": 420,
+     "early_by": 18
+    },
+    {
+     "episode": 101,
+     "skill": "in the bowl",
+     "len": 335,
+     "fires_at": 328,
+     "early_by": 7
+    },
+    {
+     "episode": 103,
+     "skill": "stack",
+     "len": 965,
+     "fires_at": 956,
+     "early_by": 9
+    },
+    {
+     "episode": 106,
+     "skill": "stack",
+     "len": 1144,
+     "fires_at": 1100,
+     "early_by": 44
+    }
+   ]
+  },
+  {
+   "p_min": 0.9,
+   "fired": 12,
+   "of": 18,
+   "median_frames_before_end": 16.0,
+   "too_early_(>90 frames)": 0,
+   "episodes": [
+    {
+     "episode": 3,
+     "skill": "in the bowl",
+     "len": 429,
+     "fires_at": 408,
+     "early_by": 21
+    },
+    {
+     "episode": 11,
+     "skill": "in the bowl",
+     "len": 503,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 19,
+     "skill": "in the bowl",
+     "len": 648,
+     "fires_at": 584,
+     "early_by": 64
+    },
+    {
+     "episode": 23,
+     "skill": "in the bowl",
+     "len": 507,
+     "fires_at": 496,
+     "early_by": 11
+    },
+    {
+     "episode": 27,
+     "skill": "next to",
+     "len": 599,
+     "fires_at": 592,
+     "early_by": 7
+    },
+    {
+     "episode": 31,
+     "skill": "next to",
+     "len": 685,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 35,
+     "skill": "next to",
+     "len": 545,
+     "fires_at": 532,
+     "early_by": 13
+    },
+    {
+     "episode": 43,
+     "skill": "take",
+     "len": 437,
+     "fires_at": 408,
+     "early_by": 29
+    },
+    {
+     "episode": 51,
+     "skill": "pick up",
+     "len": 827,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 59,
+     "skill": "pick up",
+     "len": 391,
+     "fires_at": 376,
+     "early_by": 15
+    },
+    {
+     "episode": 65,
+     "skill": "push",
+     "len": 465,
+     "fires_at": 448,
+     "early_by": 17
+    },
+    {
+     "episode": 70,
+     "skill": "push",
+     "len": 737,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 74,
+     "skill": "push",
+     "len": 562,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 78,
+     "skill": "push",
+     "len": 487,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 99,
+     "skill": "in the bowl",
+     "len": 438,
+     "fires_at": 420,
+     "early_by": 18
+    },
+    {
+     "episode": 101,
+     "skill": "in the bowl",
+     "len": 335,
+     "fires_at": 328,
+     "early_by": 7
+    },
+    {
+     "episode": 103,
+     "skill": "stack",
+     "len": 965,
+     "fires_at": 956,
+     "early_by": 9
+    },
+    {
+     "episode": 106,
+     "skill": "stack",
+     "len": 1144,
+     "fires_at": 1100,
+     "early_by": 44
+    }
+   ]
+  },
+  {
+   "p_min": 0.95,
+   "fired": 12,
+   "of": 18,
+   "median_frames_before_end": 14.5,
+   "too_early_(>90 frames)": 0,
+   "episodes": [
+    {
+     "episode": 3,
+     "skill": "in the bowl",
+     "len": 429,
+     "fires_at": 412,
+     "early_by": 17
+    },
+    {
+     "episode": 11,
+     "skill": "in the bowl",
+     "len": 503,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 19,
+     "skill": "in the bowl",
+     "len": 648,
+     "fires_at": 584,
+     "early_by": 64
+    },
+    {
+     "episode": 23,
+     "skill": "in the bowl",
+     "len": 507,
+     "fires_at": 496,
+     "early_by": 11
+    },
+    {
+     "episode": 27,
+     "skill": "next to",
+     "len": 599,
+     "fires_at": 592,
+     "early_by": 7
+    },
+    {
+     "episode": 31,
+     "skill": "next to",
+     "len": 685,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 35,
+     "skill": "next to",
+     "len": 545,
+     "fires_at": 532,
+     "early_by": 13
+    },
+    {
+     "episode": 43,
+     "skill": "take",
+     "len": 437,
+     "fires_at": 408,
+     "early_by": 29
+    },
+    {
+     "episode": 51,
+     "skill": "pick up",
+     "len": 827,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 59,
+     "skill": "pick up",
+     "len": 391,
+     "fires_at": 376,
+     "early_by": 15
+    },
+    {
+     "episode": 65,
+     "skill": "push",
+     "len": 465,
+     "fires_at": 448,
+     "early_by": 17
+    },
+    {
+     "episode": 70,
+     "skill": "push",
+     "len": 737,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 74,
+     "skill": "push",
+     "len": 562,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 78,
+     "skill": "push",
+     "len": 487,
+     "fires_at": null,
+     "early_by": null
+    },
+    {
+     "episode": 99,
+     "skill": "in the bowl",
+     "len": 438,
+     "fires_at": 424,
+     "early_by": 14
+    },
+    {
+     "episode": 101,
+     "skill": "in the bowl",
+     "len": 335,
+     "fires_at": 328,
+     "early_by": 7
+    },
+    {
+     "episode": 103,
+     "skill": "stack",
+     "len": 965,
+     "fires_at": 956,
+     "early_by": 9
+    },
+    {
+     "episode": 106,
+     "skill": "stack",
+     "len": 1144,
+     "fires_at": 1100,
+     "early_by": 44
+    }
+   ]
+  }
+ ]
+}

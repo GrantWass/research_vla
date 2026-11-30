@@ -1,0 +1,86 @@
+{
+ "frames": 2684,
+ "episodes": [
+  3,
+  11,
+  19,
+  23,
+  27,
+  31,
+  35,
+  43,
+  51,
+  59,
+  65,
+  70,
+  74,
+  78,
+  99,
+  101,
+  103,
+  106
+ ],
+ "v6": {
+  "picked_dist": 0.0648,
+  "demo_top1": 0.134,
+  "demo_beats_other_tasks": 0.556,
+  "by_skill": {
+   "in the bowl": {
+    "n": 717,
+    "demo_beats_other_tasks": 0.533
+   },
+   "next to": {
+    "n": 459,
+    "demo_beats_other_tasks": 0.54
+   },
+   "pick up": {
+    "n": 305,
+    "demo_beats_other_tasks": 0.544
+   },
+   "push": {
+    "n": 565,
+    "demo_beats_other_tasks": 0.531
+   },
+   "stack": {
+    "n": 528,
+    "demo_beats_other_tasks": 0.653
+   },
+   "take": {
+    "n": 110,
+    "demo_beats_other_tasks": 0.464
+   }
+  }
+ },
+ "v6_blind": {
+  "picked_dist": 0.066,
+  "demo_top1": 0.126,
+  "demo_beats_other_tasks": 0.529,
+  "by_skill": {
+   "in the bowl": {
+    "n": 717,
+    "demo_beats_other_tasks": 0.536
+   },
+   "next to": {
+    "n": 459,
+    "demo_beats_other_tasks": 0.534
+   },
+   "pick up": {
+    "n": 305,
+    "demo_beats_other_tasks": 0.466
+   },
+   "push": {
+    "n": 565,
+    "demo_beats_other_tasks": 0.437
+   },
+   "stack": {
+    "n": 528,
+    "demo_beats_other_tasks": 0.661
+   },
+   "take": {
+    "n": 110,
+    "demo_beats_other_tasks": 0.482
+   }
+  }
+ },
+ "random_picked_dist": 0.1238
+}
