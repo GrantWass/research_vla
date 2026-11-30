@@ -1,0 +1,112 @@
+run                          ep  len   z0  zmin zend  grip0/max/end  closes        idle  lag50/95  gap  flags
+cube_in_bowl_p1               0 19.8s  291  133  332    0/ 90/ 71  [11.0, 11.5]   0.6s  1.1/14.6  33  ok
+cube_in_bowl_p1               1 17.7s  341  153  304    2/ 87/  3  [7.9, 8.3, 13  1.1s  1.0/18.5  33  ok
+cube_in_bowl_p1               2 17.2s  304  130  285    2/ 89/  2  [8.4, 13.2, 1  0.8s  1.3/ 5.7  33  ok
+                                task: ["put the rubik's cube in the bowl"]
+cube_in_bowl_p2               0 15.0s  291  147  290    0/ 89/  1  [7.3, 7.5, 10  1.4s  1.5/16.6  33  ok
+cube_in_bowl_p2               1 18.4s  290  134  271    1/ 84/  3  [11.0, 14.8,   0.9s  1.8/18.2  33  start
+cube_in_bowl_p2               2 17.7s  274  149  311    3/ 75/ 10  [10.4, 14.0,   1.8s  1.9/24.9  33  idle
+                                task: ['place the cube into the bowl']
+cube_in_bowl_p3               0 22.5s  291  152  294    0/ 86/ 15  [7.6, 8.7, 14  1.5s  1.3/12.0  33  ok
+cube_in_bowl_p3               1 20.1s  293  160  308    0/ 83/  3  [10.5, 16.1,   1.6s  0.9/13.6  33  idle
+                                task: ["drop the rubik's cube in the bowl"]
+duck_in_bowl_p1               0 16.8s  291  141  321    0/ 73/  2  [7.4, 8.0, 13  1.3s  1.6/16.8  33  ok
+duck_in_bowl_p1               1 21.7s  291  132  320    0/ 61/  3  [9.8, 11.7, 1  1.0s  0.8/19.7  33  ok
+duck_in_bowl_p1               2 21.3s  291  148  315    0/ 60/  1  [12.8, 17.0,   1.8s  0.9/17.7  33  idle
+                                task: ['put the duck in the bowl']
+duck_in_bowl_p2               0 17.5s  290  129  327    0/ 64/  4  [9.1, 13.9, 1  1.5s  2.6/30.9  33  idle lag
+duck_in_bowl_p2               1 18.0s  315  149  313    3/ 66/  3  [9.3, 9.6, 13  1.5s  1.0/17.1  33  ok
+duck_in_bowl_p2               2 15.7s  314  134  319    2/ 64/ 14  [7.0, 8.3, 12  1.2s  1.0/24.2  33  ok
+                                task: ['place the rubber duck into the bowl']
+duck_in_bowl_p3               0 19.2s  291  130  300    0/ 68/  3  [6.4, 7.0, 12  1.0s  1.8/20.2  33  ok
+duck_in_bowl_p3               1 15.5s  303  131  341    3/ 69/  1  [7.6, 7.7, 12  1.3s  2.0/16.2  33  start
+                                task: ['drop the yellow duck in the bowl']
+needoh_in_bowl_p1             0 17.3s  293  133  304    0/ 86/  3  [9.5, 9.7, 14  0.8s  2.3/15.8  33  ok
+needoh_in_bowl_p1             1 16.1s  307  136  325    2/ 81/  3  [7.9, 8.5, 10  1.7s  1.3/11.8  33  idle
+needoh_in_bowl_p1             2 20.0s  326  148  287    2/ 76/  3  [8.0, 10.5, 1  2.3s  1.2/ 5.7  33  idle
+                                task: ['put the blue needoh in the bowl']
+needoh_in_bowl_p2             0 21.6s  291  129  329    0/ 71/  3  [11.3, 12.3,   0.8s  1.0/20.5  33  ok
+needoh_in_bowl_p2             1 16.8s  334  151  330    2/ 77/  3  [7.5, 8.2, 9.  0.9s  1.1/12.0  33  start
+needoh_in_bowl_p2             2 13.8s  290  143  310    0/ 74/  3  [6.5, 7.4, 10  1.2s  2.2/12.0  33  ok
+                                task: ['place the squishy ball into the bowl']
+needoh_in_bowl_p3             0 24.7s  297  125  328    0/ 75/  3  [10.2, 15.2,   1.7s  1.4/35.2  33  idle lag
+needoh_in_bowl_p3             1 18.0s  329  146  306    2/ 89/  3  [8.4, 8.6, 9.  1.3s  1.2/22.8  33  ok
+                                task: ['drop the needoh in the bowl']
+needoh_next_to_orange_p1      0 19.4s  284  135  289    0/ 80/  2  [8.7, 9.7, 15  1.4s  0.8/11.8  33  ok
+needoh_next_to_orange_p1      1 24.3s  309  154  330    2/ 76/  3  [10.6, 11.6,   1.5s  1.5/17.0  33  ok
+needoh_next_to_orange_p1      2 20.1s  334  144  312    2/ 78/  3  [8.2, 8.8, 10  1.5s  1.3/27.1  33  start idle lag
+                                task: ['put the needoh next to the orange']
+needoh_next_to_orange_p2      0 20.1s  288  143  295    0/ 74/  3  [8.8, 9.9, 12  0.3s  1.6/34.0  33  lag
+needoh_next_to_orange_p2      1 22.5s  291  149  336    0/ 86/  2  [12.3, 12.7,   0.4s  1.3/32.6  33  lag
+needoh_next_to_orange_p2      2 26.6s  304  135  310    0/ 84/  3  [9.6, 10.0, 1  1.9s  0.7/17.8  33  idle
+                                task: ['place the blue needoh beside the orange']
+needoh_next_to_orange_p3      0 17.5s  287  137  301    0/ 85/  3  [6.9, 7.3, 8.  1.8s  1.5/19.6  33  idle
+needoh_next_to_orange_p3      1 25.5s  300  139  303    0/ 80/  3  [7.8, 11.2, 1  3.0s  1.4/15.3  33  idle
+                                task: ['move the needoh next to the orange']
+orange_next_to_duck_p1        0 21.2s  294  132  291    0/ 71/  3  [12.2, 13.2,   0.0s  1.8/37.0  33  lag
+orange_next_to_duck_p1        1 20.2s  286  137  334    2/ 90/  3  [7.9, 8.1, 9.  1.4s  1.5/24.5  33  ok
+orange_next_to_duck_p1        2 19.9s  337  143  323    2/ 74/  3  [9.3, 16.2, 1  0.3s  1.7/38.2  33  lag
+                                task: ['put the orange next to the duck']
+orange_next_to_duck_p2        0 19.1s  290  130  292    0/ 69/  4  [8.1, 14.5, 1  1.2s  2.0/32.5  33  lag
+orange_next_to_duck_p2        1 20.5s  291  132  305    0/ 66/  2  [8.9, 16.5, 1  1.5s  1.9/27.9  33  lag
+orange_next_to_duck_p2        2 24.9s  301  144  300    0/ 65/  1  [9.5, 20.7, 2  1.0s  0.8/39.2  33  lag
+                                task: ['place the orange beside the yellow duck']
+orange_next_to_duck_p3        0 21.4s  291  123  304    0/ 67/  1  [8.5, 17.0, 1  1.7s  2.3/29.0  33  idle lag
+orange_next_to_duck_p3        1 40.1s  290  125  275    0/ 64/  1  [15.8, 30.4,   1.0s  1.2/21.9  33  ok
+                                task: ['move the orange next to the duck']
+orange_out_of_bowl_p1         0 15.8s  290  138  301    0/ 74/ 49  [10.4, 12.6]   0.9s  0.6/11.2  33  ok
+orange_out_of_bowl_p1         1 14.2s  303  136  333   46/ 69/ 50  [0.3, 0.5, 9.  0.7s  1.0/ 5.1  33  start grip0
+orange_out_of_bowl_p1         2 16.1s  291  134  351    0/ 64/ 52  [9.8]          0.6s  1.1/24.6  33  ok
+                                task: ['take the orange out of the bowl']
+orange_out_of_bowl_p2         0 15.8s  289  148  310    0/ 66/ 50  [10.1]         2.0s  0.7/16.0  33  idle
+orange_out_of_bowl_p2         1 14.5s  323  133  328   48/ 67/ 52  [0.2, 8.6]     1.2s  3.1/26.7  33  grip0 lag
+orange_out_of_bowl_p2         2 14.4s  291  143  340    0/ 66/ 54  [9.1]          1.7s  0.8/11.0  33  idle
+                                task: ['remove the orange from the bowl']
+orange_out_of_bowl_p3         0 19.6s  291  139  331    0/ 66/ 53  [9.3, 14.5]    0.9s  1.3/16.3  33  ok
+orange_out_of_bowl_p3         1 17.0s  291  135  332    0/ 67/ 52  [11.9]         1.0s  1.7/19.5  33  ok
+                                task: ['get the orange out of the bowl']
+pick_duck_p1                  0 17.6s  296  125  295    0/ 54/ 40  [10.5]         2.5s  1.1/ 8.9  33  idle
+                                task: ['pick up the yellow duck']
+pick_duck_p1_b                0 17.4s  294  136  300   14/ 61/ 39  [13.1]         0.4s  0.8/ 4.7  33  grip0
+pick_duck_p1_b                1 24.5s  291  156  363    0/ 58/ 35  [18.7, 20.8]   0.0s  0.5/ 2.4  33  ok
+                                task: ['pick up the yellow duck']
+pick_duck_p2                  0 27.8s  305  118  309    0/ 52/ 32  [21.6]         1.2s  0.5/ 2.8  33  ok
+pick_duck_p2                  1 22.3s  291  131  326    0/ 59/ 36  [16.2, 18.2]   0.8s  0.8/ 2.3  33  ok
+pick_duck_p2                  2 19.0s  297  130  293    0/ 54/ 32  [14.8, 18.7]   0.5s  0.7/ 2.3  33  ok
+                                task: ['grab the rubber duck']
+pick_duck_p3                  0 17.5s  290  126  301    0/ 63/ 34  [11.0, 11.8]   1.6s  0.7/ 3.5  33  idle
+pick_duck_p3                  1 19.9s  302  144  339   25/ 54/ 38  [14.1]         0.9s  0.6/ 3.5  33  start grip0
+                                task: ['lift the duck']
+pick_orange_p1                0 20.5s  291  111  335    0/ 70/ 51  [13.4]         1.5s  0.9/18.4  33  ok
+pick_orange_p1                1 21.6s  335  133  325   48/ 67/ 49  [15.0]         1.8s  0.7/ 2.7  33  grip0 idle
+pick_orange_p1                2 16.7s  291  127  328    0/ 73/ 49  [11.4]         0.8s  0.7/16.4  33  ok
+                                task: ['pick up the orange']
+pick_orange_p2                0 14.0s  292  122  326    0/ 64/ 50  [9.6]          1.4s  1.1/10.0  33  ok
+pick_orange_p2                1 19.9s  292  116  349    0/ 68/ 49  [13.8]         1.1s  0.6/ 9.3  33  ok
+pick_orange_p2                2 18.5s  320  115  301    6/ 65/ 52  [12.4]         2.0s  0.8/ 3.2  33  start idle
+                                task: ['grab the orange']
+pick_orange_p3                0 22.6s  291  128  305    0/ 67/ 52  [17.5]         1.3s  0.9/ 4.3  33  ok
+pick_orange_p3                1 16.2s  291  120  340    0/ 65/ 52  [11.0]         1.2s  0.9/15.4  33  ok
+                                task: ['lift the orange']
+push_bowl_p1                  0 17.9s  293  158  342    0/  0/  0  []             0.2s  0.9/38.5  33  start lag
+push_bowl_p1                  1 16.6s  304  166  329    0/  0/  0  []             1.8s  1.2/31.0  33  idle lag
+push_bowl_p1                  2 19.0s  290  151  329    0/  0/  0  []             1.2s  1.8/23.3  33  ok
+push_bowl_p1                  3 17.9s  291  146  351    0/  0/  0  []             0.8s  0.9/36.7  33  lag
+                                task: ['push the bowl forward']
+push_bowl_p2                  0 17.7s  290  143  330    0/  0/  0  []             0.7s  5.0/32.1  33  lag
+push_bowl_p2                  1 21.3s  330  143  362    0/  0/  0  []             2.4s  1.6/19.0  33  start idle
+push_bowl_p2                  2 25.8s  292  148  339    0/  0/  0  []             0.8s  0.7/24.3  33  ok
+push_bowl_p2                  3 22.6s  338  148  302    0/  0/  0  []             2.4s  1.7/26.5  33  start idle lag
+                                task: ['push the bowl back']
+push_cube_p1                  0 14.5s  291  142  315    0/  0/  0  []             0.6s  0.9/12.3  33  ok
+push_cube_p1                  1 16.8s  291  131  321    0/  0/  0  []             0.3s  1.2/16.9  33  ok
+push_cube_p1                  2 20.3s  290  147  326    0/  0/  0  []             1.0s  1.0/25.7  33  lag
+push_cube_p1                  3 17.6s  327  144  327    0/  0/  0  []             1.0s  1.3/25.7  33  lag
+                                task: ["push the rubik's cube left"]
+push_cube_p2                  0 15.3s  291  126  315    0/  0/  0  []             0.0s  2.4/28.8  33  lag
+push_cube_p2                  1 16.4s  305  131  333    0/  0/  0  []             0.8s  1.7/26.3  33  lag
+push_cube_p2                  2 16.4s  327  136  334    0/  0/  0  []             0.0s  1.4/31.3  33  lag
+push_cube_p2                  3 21.4s  290  121  298    0/  0/  0  []             0.7s  0.6/25.0  33  lag
+                                task: ["push the rubik's cube right"]
+
+80 episodes, 44 flagged
