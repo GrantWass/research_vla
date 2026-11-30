@@ -1,0 +1,182 @@
+{
+ "train_calls": 1981,
+ "heldout_calls": 1643,
+ "eps": 0.02,
+ "pos_rate_train": 0.702,
+ "auc_judge": 0.912,
+ "auc_plan_only": 0.914,
+ "never": {
+  "skip": 0.0,
+  "err": 0.0313,
+  "dev": 0.0,
+  "grip_conflicts": 0
+ },
+ "every_2": {
+  "skip": 0.497,
+  "err": 0.0376,
+  "dev": 0.0105,
+  "grip_conflicts": 36
+ },
+ "judge": [
+  {
+   "p_min": 0.3,
+   "skip": 0.744,
+   "err": 0.0487,
+   "dev": 0.025,
+   "grip_conflicts": 99
+  },
+  {
+   "p_min": 0.5,
+   "skip": 0.659,
+   "err": 0.0436,
+   "dev": 0.0179,
+   "grip_conflicts": 84
+  },
+  {
+   "p_min": 0.6,
+   "skip": 0.602,
+   "err": 0.0416,
+   "dev": 0.0149,
+   "grip_conflicts": 88
+  },
+  {
+   "p_min": 0.7,
+   "skip": 0.536,
+   "err": 0.0393,
+   "dev": 0.0115,
+   "grip_conflicts": 67
+  },
+  {
+   "p_min": 0.8,
+   "skip": 0.455,
+   "err": 0.0372,
+   "dev": 0.0084,
+   "grip_conflicts": 62
+  },
+  {
+   "p_min": 0.9,
+   "skip": 0.337,
+   "err": 0.0346,
+   "dev": 0.0048,
+   "grip_conflicts": 61
+  }
+ ],
+ "judge_gated": [
+  {
+   "p_min": 0.3,
+   "skip": 0.693,
+   "err": 0.0477,
+   "dev": 0.0236,
+   "grip_conflicts": 34
+  },
+  {
+   "p_min": 0.5,
+   "skip": 0.607,
+   "err": 0.0429,
+   "dev": 0.0165,
+   "grip_conflicts": 29
+  },
+  {
+   "p_min": 0.6,
+   "skip": 0.551,
+   "err": 0.0407,
+   "dev": 0.0136,
+   "grip_conflicts": 31
+  },
+  {
+   "p_min": 0.7,
+   "skip": 0.49,
+   "err": 0.0386,
+   "dev": 0.0105,
+   "grip_conflicts": 20
+  },
+  {
+   "p_min": 0.8,
+   "skip": 0.412,
+   "err": 0.0367,
+   "dev": 0.0076,
+   "grip_conflicts": 14
+  },
+  {
+   "p_min": 0.9,
+   "skip": 0.298,
+   "err": 0.0343,
+   "dev": 0.0042,
+   "grip_conflicts": 16
+  }
+ ],
+ "rule_noimg": [
+  {
+   "plan_q": 0.2,
+   "skip": 0.253,
+   "err": 0.0329,
+   "dev": 0.0029,
+   "grip_conflicts": 12
+  },
+  {
+   "plan_q": 0.3,
+   "skip": 0.332,
+   "err": 0.0345,
+   "dev": 0.0049,
+   "grip_conflicts": 20
+  },
+  {
+   "plan_q": 0.4,
+   "skip": 0.407,
+   "err": 0.0361,
+   "dev": 0.0073,
+   "grip_conflicts": 15
+  },
+  {
+   "plan_q": 0.5,
+   "skip": 0.477,
+   "err": 0.038,
+   "dev": 0.0101,
+   "grip_conflicts": 18
+  },
+  {
+   "plan_q": 0.6,
+   "skip": 0.534,
+   "err": 0.0403,
+   "dev": 0.0131,
+   "grip_conflicts": 25
+  },
+  {
+   "plan_q": 0.8,
+   "skip": 0.638,
+   "err": 0.0459,
+   "dev": 0.0207,
+   "grip_conflicts": 32
+  }
+ ],
+ "random": [
+  {
+   "q": 0.25,
+   "skip": 0.262,
+   "err": 0.0353,
+   "dev": 0.0066,
+   "grip_conflicts": 27
+  },
+  {
+   "q": 0.4,
+   "skip": 0.393,
+   "err": 0.0381,
+   "dev": 0.0109,
+   "grip_conflicts": 40
+  },
+  {
+   "q": 0.5,
+   "skip": 0.474,
+   "err": 0.0409,
+   "dev": 0.0148,
+   "grip_conflicts": 55
+  },
+  {
+   "q": 0.65,
+   "skip": 0.586,
+   "err": 0.0444,
+   "dev": 0.0194,
+   "grip_conflicts": 80
+  }
+ ]
+}
