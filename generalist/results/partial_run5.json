@@ -1,0 +1,73 @@
+{
+ "calls": 1643,
+ "episodes": [
+  3,
+  11,
+  19,
+  23,
+  27,
+  31,
+  35,
+  43,
+  51,
+  59,
+  65,
+  70,
+  74,
+  78,
+  99,
+  101,
+  103,
+  106
+ ],
+ "prefix_ms": 96.6,
+ "denoise3_n2_ms": 87.1,
+ "fresh10": {
+  "err": 0.0656,
+  "fresh10_same_calls": 0.0656,
+  "dev_vs_fresh10": 0.0,
+  "episodes_worse_than_fresh10": 0
+ },
+ "fresh3": {
+  "err": 0.0644,
+  "fresh10_same_calls": 0.0656,
+  "dev_vs_fresh10": 0.007,
+  "episodes_worse_than_fresh10": 4
+ },
+ "fresh2": {
+  "err": 0.0642,
+  "fresh10_same_calls": 0.0656,
+  "dev_vs_fresh10": 0.0096,
+  "episodes_worse_than_fresh10": 4
+ },
+ "fresh1": {
+  "err": 0.0647,
+  "fresh10_same_calls": 0.0656,
+  "dev_vs_fresh10": 0.0145,
+  "episodes_worse_than_fresh10": 7
+ },
+ "stale6_3": {
+  "err": 0.0688,
+  "fresh10_same_calls": 0.0656,
+  "dev_vs_fresh10": 0.0165,
+  "episodes_worse_than_fresh10": 13
+ },
+ "stale12_3": {
+  "err": 0.075,
+  "fresh10_same_calls": 0.0655,
+  "dev_vs_fresh10": 0.0245,
+  "episodes_worse_than_fresh10": 16
+ },
+ "stale6_10": {
+  "err": 0.0698,
+  "fresh10_same_calls": 0.0656,
+  "dev_vs_fresh10": 0.014,
+  "episodes_worse_than_fresh10": 15
+ },
+ "reuse6": {
+  "err": 0.08,
+  "fresh10_same_calls": 0.0656,
+  "dev_vs_fresh10": 0.0227,
+  "episodes_worse_than_fresh10": 18
+ }
+}

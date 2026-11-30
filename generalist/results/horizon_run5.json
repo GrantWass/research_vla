@@ -1,0 +1,102 @@
+{
+ "eps": 0.02,
+ "heldout_calls": 1643,
+ "label_dist_train": [
+  305,
+  336,
+  259,
+  158,
+  923
+ ],
+ "label_dist_heldout": [
+  701,
+  462,
+  206,
+  122,
+  152
+ ],
+ "fixed": {
+  "h0": {
+   "calls_frac": 1.0,
+   "err": 0.0313,
+   "grip_conflicts": 0
+  },
+  "h1": {
+   "calls_frac": 0.503,
+   "err": 0.0376,
+   "grip_conflicts": 36
+  },
+  "h2": {
+   "calls_frac": 0.338,
+   "err": 0.0432,
+   "grip_conflicts": 65
+  },
+  "h3": {
+   "calls_frac": 0.254,
+   "err": 0.0499,
+   "grip_conflicts": 95
+  },
+  "h4": {
+   "calls_frac": 0.204,
+   "err": 0.0555,
+   "grip_conflicts": 100
+  }
+ },
+ "oracle": {
+  "calls_frac": 0.584,
+  "err": 0.0344,
+  "grip_conflicts": 57
+ },
+ "classifier": [
+  {
+   "p_min": 0.5,
+   "calls_frac": 0.328,
+   "err": 0.0455,
+   "grip_conflicts": 86
+  },
+  {
+   "p_min": 0.6,
+   "calls_frac": 0.37,
+   "err": 0.0437,
+   "grip_conflicts": 85
+  },
+  {
+   "p_min": 0.7,
+   "calls_frac": 0.417,
+   "err": 0.0418,
+   "grip_conflicts": 80
+  },
+  {
+   "p_min": 0.8,
+   "calls_frac": 0.505,
+   "err": 0.0394,
+   "grip_conflicts": 62
+  },
+  {
+   "p_min": 0.9,
+   "calls_frac": 0.624,
+   "err": 0.0366,
+   "grip_conflicts": 56
+  }
+ ],
+ "spread_rule": [
+  {
+   "q": 0.3,
+   "calls_frac": 0.781,
+   "err": 0.0341,
+   "grip_conflicts": 38
+  },
+  {
+   "q": 0.5,
+   "calls_frac": 0.632,
+   "err": 0.0367,
+   "grip_conflicts": 57
+  },
+  {
+   "q": 0.7,
+   "calls_frac": 0.472,
+   "err": 0.0405,
+   "grip_conflicts": 83
+  }
+ ]
+}

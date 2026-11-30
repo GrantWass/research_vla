@@ -309,3 +309,13 @@ Dated entries, newest last. Failures and withdrawn results stay in.
 
 - --brain router maps commands onto trained prompts without Claude and falls back to Claude for anything unclear (voice_agent/router.py, README).
 - Tests: test_voice_router 6 (all 41 trained phrasings route), test_voice_agent 19, test_subtask_run 8, all pass. Mock dry runs routed and fell back as expected.
+
+## 2026-11-30 evening: router v2 and JEV round 2 (no arm)
+
+- Router: ignores harmless words (logged), takes roles from cue words (word order is free), resolves "it"; meaning
+  words go to Claude. Commit aee2bba.
+- Shadow proxy fixed: would-be skips now age the chunk. Corrected replay skip rates are 28-33% (earlier 55-68% was
+  wrong). Act mode passed a mock run. The proxy saves DINOv2 embeddings for training a closed-loop camera judge.
+- Negative results: the spread of 2 noises as uncertainty; choosing the horizon at call time.
+- Partial calls (cached prefix + 3-step denoise, about 10-15% of a call): 0.0688 against reuse 0.0800, fresh 0.0656.
+- 3 steps is not damped; 1 step overshoots (+40% speed), so don't use it. Details: generalist/JEV.md "Round 2".

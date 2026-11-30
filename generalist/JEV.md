@@ -116,3 +116,94 @@ Offline only: live, the policy may never reach the demo's final picture. Needs a
   That is the same train/held-out shift that closed cube v3.
 - **Verifier line closed for the generalist** until there are many more held-out-style episodes, or a scorer of goal
   progress instead of demo similarity.
+
+## Round 2: more ways a JEV-like judge could cut compute (2026-11-30, offline unless stated)
+
+Code: `real_robot/gen_jev2.py` (spread, horizon, partial). Results: `generalist/results/{spread,horizon,partial}_run5*.json`.
+
+**Correction to the shadow-proxy table above.** Shadow mode used to make every call fresh, so a chunk never aged and
+`--kmax` never applied. That inflated "would skip" to 55-68%; act mode can skip at most 50% at `kmax 1`. Fixed: a
+would-be skip now keeps the old chunk current and ages it, as in act mode. Replays rerun through the compiled run 3
+server:
+
+| episode | would skip | skips within 0.02 rad | gripper conflicts |
+|---|---|---|---|
+| 74 (push) | 28% | 96% | 0 |
+| 3 (in bowl) | 33% | 76% | 0 |
+| 103 (stack) | 33% | 86% | 2 |
+
+**Act mode tested end to end on the mock arm** (voice_agent → proxy `--act` → run 3 server):
+- The runner finished OK: 207 chunks, 0 starved steps.
+- 105 of 211 calls were answered from the old chunk.
+- Reused chunks are padded to the server's chunk length, and the runner's own handling of inference latency lines them
+  up.
+- `--hz` must match the control rate (30 Hz at `--speed 1`).
+
+**The proxy now saves DINOv2 embeddings** of each call's images (`*_emb_*.npz`, row = `call` in the log). It does this
+after the reply is sent. The first shadow session on the arm is then the training set for a camera judge with
+closed-loop labels, which open-loop replay can't give. `--no-embed` turns it off.
+
+### What did not work
+- **Spread of 2 noises as an uncertainty signal:** it barely tracks error (rank correlation 0.23 with the
+  single-sample error, AUC 0.58 at flagging the worst quarter).
+  - Running the medoid of 16 only when the spread is high gains nothing (0.0654 against single 0.0658).
+  - For skipping, the window's spread scores AUC 0.83, below plan tracking (0.91); combining them gives 0.91.
+- **Choosing a horizon at call time:** an ordinal classifier predicts how many 6-step windows the chunk stays good for.
+  It is worse than judging every 6 steps. At 62% of calls it scores 0.0366 with 56 gripper conflicts, against
+  0.0361 with 15 for the per-step rule. Even the call-time oracle (58% of calls, 0.0344) loses to online judging.
+  Labels also shift: on training episodes 47% of chunks hold all 4 windows; held-out, 9% do.
+
+### Where the plan-tracking rule's value comes from (`kmax 1`)
+| rule | skipped | error | gripper conflicts |
+|---|---|---|---|
+| gripper gate only | 47% | 0.0373 | 11 |
+| plan q0.4 + gate | 30% | 0.0341 | 6 |
+| random 50% + gate | 30% | 0.0352 | 4 |
+| every other call | 50% | 0.0376 | 36 |
+
+- The gate is the safety piece. Plan tracking adds a modest accuracy gain, larger at `kmax 2` (0.0351 at 36% against
+  random + gate 0.0380 at 39%).
+- On a real arm, plan error measures how well the arm tracks its command, not how the scene moved. The mock arm tracks
+  perfectly, so there the rule became gate + age cap. That is why the closed-loop camera judge matters.
+
+### What worked: partial calls and fewer steps (18 held-out episodes, 1,643 calls)
+A partial call keeps the previous call's VLM prefix (image + instruction + state tokens) and reruns only the action
+expert. Actions are relative, so they are re-anchored to the current state.
+
+| call | error | episodes worse than fresh 10-step |
+|---|---|---|
+| fresh, 10 steps | 0.0656 | - |
+| fresh, 3 / 2 / 1 steps | 0.0644 / 0.0642 / 0.0647 | 4 / 4 / 7 |
+| **partial, prefix 6 frames old, 3 steps** | **0.0688** | 13 |
+| partial, prefix 12 frames old | 0.0750 | 16 |
+| partial, 6 frames old, 10 steps | 0.0698 | 15 |
+| plain skip (old chunk reused) | 0.0800 | 18 |
+
+- **Cost (uncompiled):** prefix 97 ms, 3-step denoise 87 ms.
+- **Cost (compiled server):** 3 steps 88 ms and 10 steps 112 ms per call, so about 3.4 ms per denoising step. The
+  prefix plus overhead is about 78 ms.
+- **So a 3-step partial call costs roughly 10-15% of a full call** and removes about 70% of the error a plain skip adds.
+
+**Damping check** (6 episodes; does dropping steps average the actions into slow hedging moves?):
+
+| | spread of 2 noises | joint speed (mrad/step) | gripper between open and closed | close depth |
+|---|---|---|---|---|
+| demo | - | 3.07 | 0.476 | 0.117 |
+| 10 steps | 0.0155 | 3.09 | 0.432 | 0.097 |
+| 3 steps | 0.0101 | 3.17 | 0.433 | 0.103 |
+| 2 steps | 0.0081 | 3.35 | 0.434 | 0.103 |
+| 1 step | 0.0049 | **4.35** | 0.445 | 0.109 |
+
+- **3 steps is safe.** It is less diverse but not damped.
+- **1 step is not.** Its samples collapse together and move 40% faster than the demo: a straight-line flow overshoots.
+- **2 steps is borderline** (+9% speed).
+
+**Compute recipe:** 3 steps, with the judge choosing between a full call and a partial call instead of full call and
+skip. The partial path needs server support (cache the last prefix, run only the denoise), and `lerobot_policy.py` is
+shared, so that is a new server mode for the owner to OK.
+
+| policy | GPU per second of control | offline error |
+|---|---|---|
+| full every call | ~0.77 of today's | ~equal to 10 steps |
+| full / partial alternating | ~0.45 | ~+3% |
+| judge decides full vs partial | ~0.4-0.5 | in between |

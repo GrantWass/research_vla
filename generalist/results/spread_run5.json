@@ -1,0 +1,145 @@
+{
+ "c10": {
+  "spearman_spread_vs_err": 0.233,
+  "auc_spread_flags_worst_quartile": 0.575,
+  "single": 0.0658,
+  "medoid_all": 0.0649,
+  "adaptive": [
+   {
+    "medoid_on_top_frac": 0.5,
+    "err": 0.0654,
+    "extra_samples_per_call": 7.0
+   },
+   {
+    "medoid_on_top_frac": 0.3,
+    "err": 0.0654,
+    "extra_samples_per_call": 4.2
+   },
+   {
+    "medoid_on_top_frac": 0.2,
+    "err": 0.0654,
+    "extra_samples_per_call": 2.8
+   },
+   {
+    "medoid_on_top_frac": 0.1,
+    "err": 0.0656,
+    "extra_samples_per_call": 1.41
+   }
+  ],
+  "medoid_gain_top20_by_skill": {
+   "in the bowl": 0.0053,
+   "next to": 0.0035,
+   "pick up": -0.0024,
+   "push": -0.0004,
+   "stack": -0.0001,
+   "take": -0.003
+  }
+ },
+ "c3": {
+  "spearman_spread_vs_err": 0.266,
+  "auc_spread_flags_worst_quartile": 0.581,
+  "single": 0.0646,
+  "medoid_all": 0.0643,
+  "adaptive": [
+   {
+    "medoid_on_top_frac": 0.5,
+    "err": 0.0644,
+    "extra_samples_per_call": 7.0
+   },
+   {
+    "medoid_on_top_frac": 0.3,
+    "err": 0.0644,
+    "extra_samples_per_call": 4.2
+   },
+   {
+    "medoid_on_top_frac": 0.2,
+    "err": 0.0644,
+    "extra_samples_per_call": 2.8
+   },
+   {
+    "medoid_on_top_frac": 0.1,
+    "err": 0.0645,
+    "extra_samples_per_call": 1.41
+   }
+  ],
+  "medoid_gain_top20_by_skill": {
+   "in the bowl": 0.0031,
+   "next to": 0.0007,
+   "pick up": -0.0014,
+   "push": -0.0011,
+   "stack": -0.0004,
+   "take": -0.0017
+  }
+ },
+ "skip": {
+  "auc_plan": 0.914,
+  "auc_window_spread": 0.825,
+  "auc_plan_plus_spread_rank": 0.908,
+  "curves": {
+   "plan": [
+    {
+     "skip": 0.253,
+     "err": 0.0329,
+     "dev": 0.0029,
+     "grip_conflicts": 12
+    },
+    {
+     "skip": 0.332,
+     "err": 0.0345,
+     "dev": 0.0049,
+     "grip_conflicts": 20
+    },
+    {
+     "skip": 0.407,
+     "err": 0.0361,
+     "dev": 0.0073,
+     "grip_conflicts": 15
+    },
+    {
+     "skip": 0.477,
+     "err": 0.038,
+     "dev": 0.0101,
+     "grip_conflicts": 18
+    },
+    {
+     "skip": 0.534,
+     "err": 0.0403,
+     "dev": 0.0131,
+     "grip_conflicts": 25
+    }
+   ],
+   "plan+spread": [
+    {
+     "skip": 0.282,
+     "err": 0.0339,
+     "dev": 0.0038,
+     "grip_conflicts": 22
+    },
+    {
+     "skip": 0.355,
+     "err": 0.0352,
+     "dev": 0.0058,
+     "grip_conflicts": 15
+    },
+    {
+     "skip": 0.426,
+     "err": 0.0371,
+     "dev": 0.0084,
+     "grip_conflicts": 16
+    },
+    {
+     "skip": 0.497,
+     "err": 0.0394,
+     "dev": 0.0115,
+     "grip_conflicts": 27
+    },
+    {
+     "skip": 0.568,
+     "err": 0.0426,
+     "dev": 0.0159,
+     "grip_conflicts": 26
+    }
+   ]
+  }
+ }
+}

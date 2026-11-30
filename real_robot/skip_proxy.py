@@ -5,7 +5,8 @@
 
 Point voice_agent / runner at --socket instead of the server. Every message is forwarded unchanged.
 
-shadow (default): every call still runs. Before forwarding, the judge decides whether it *would* have skipped
+shadow (default): every call still runs. When the judge would skip, the old chunk stays current and ages (as in
+  --act), so skip rates and labels match act mode. Before forwarding, the judge decides whether it *would* have skipped
   (camera-free rule from generalist/JEV.md: the arm is within --plan-tol of where the last fresh chunk planned it to be
   now, and that chunk plans no gripper move over the next --window steps, and the chunk is at most --kmax calls old).
   After the fresh chunk returns, the log records how far the reused window would have been from it (the label). No
@@ -60,9 +61,11 @@ class Judge:
         self.chunk, self.t0, self.age = np.asarray(chunk, np.float64), now, 0
 
     def reused(self, now):
-        """--act: hand out the old chunk from now on (as a new chunk starting at now)."""
-        win_start = int(round((now - self.t0) * self.hz))
-        out = self.chunk[win_start:]
+        """--act: the old chunk from now on, padded with its last row to the length the server returns, so the
+        runner sees the same shape. The judge keeps the original chunk and its start time (age + 1)."""
+        i = int(round((now - self.t0) * self.hz))
+        out = self.chunk[i:]
+        out = np.concatenate([out, out[-1:].repeat(len(self.chunk) - len(out), 0)])
         self.age += 1
         return out
 
@@ -76,6 +79,11 @@ def serve(a):
     from multiprocessing.connection import Client, Listener
 
     judge = Judge(a.plan_tol, a.grip_tol, a.window, a.kmax, a.hz)
+    embed = None
+    if a.embed:  # DINOv2-small grid-4 of both cameras (JEV-lite's features), ~15-25 ms, after the reply is sent
+        from .jevlite import Encoder
+        enc = Encoder("dinos", grid=4)
+        embed = lambda obs: np.concatenate([enc([im]).reshape(-1) for _, im in sorted(obs["images"].items())])  # noqa: E731
     os.makedirs(os.path.dirname(a.log) or ".", exist_ok=True)
     if os.path.exists(a.socket):
         os.unlink(a.socket)
@@ -83,7 +91,7 @@ def serve(a):
         print(f"skip proxy ({'act' if a.act else 'shadow'}) on {a.socket} -> {a.upstream}, log {a.log}", flush=True)
         while True:
             with lis.accept() as run, Client(a.upstream, family="AF_UNIX", authkey=_AUTHKEY) as up:
-                judge.reset(); n = skipped = 0
+                judge.reset(); n = skipped = 0; embeds = []; last_dtype = None
                 print("run connected", flush=True)
                 while True:
                     try:
@@ -101,7 +109,8 @@ def serve(a):
                     skip, info = judge.decide(st, now)
                     rec = {"t": round(time.time(), 3), "instruction": obs.get("instruction"), "skip": skip, **info}
                     if skip and a.act:
-                        run.send((True, judge.reused(now)))
+                        out = judge.reused(now)
+                        run.send((True, out.astype(last_dtype) if last_dtype is not None else out))
                         skipped += 1
                     else:
                         old, _ = judge.window_now(now) if judge.chunk is not None else (None, 0)
@@ -112,15 +121,26 @@ def serve(a):
                         run.send((ok, val))
                         if ok:
                             c = chunk_array(val)
+                            last_dtype = getattr(val, "dtype", None)
                             if old is not None:  # label: reused window vs what the fresh call says
                                 w = c[:len(old)]
                                 rec["dev"] = round(float(np.sqrt(((old[:, :6] - w[:, :6]) ** 2).mean())), 4)
                                 rec["grip_conflict"] = bool(np.abs(old[:, 6] - w[:, 6]).max() > 0.3)
                             rec["start_vs_state"] = round(float(np.sqrt(((c[0, :6] - st[:6]) ** 2).mean())), 4)
-                            judge.fresh(c, now)
+                            if skip:  # shadow: act mode would still be running the old chunk; age it
+                                judge.age += 1
+                            else:
+                                judge.fresh(c, now)
+                    if a.embed:  # after the reply went out, so it adds no latency to this call
+                        rec["call"] = n
+                        embeds.append(embed(obs))
                     n += 1
                     with open(a.log, "a") as f:
                         f.write(json.dumps(rec) + "\n")
+                if embeds:  # one row per call (same order as the log's "call"): closed-loop camera-judge data
+                    path = a.log.replace(".jsonl", "") + f"_emb_{int(time.time())}.npz"
+                    np.savez_compressed(path, X=np.stack(embeds).astype(np.float16))
+                    print(f"embeddings -> {path}", flush=True)
                 print(f"run finished: {n} calls, {skipped} answered from the old chunk", flush=True)
 
 
@@ -150,6 +170,8 @@ def main(argv=None) -> int:
     ap.add_argument("--window", type=int, default=6)
     ap.add_argument("--kmax", type=int, default=1, help="max consecutive reuses of one chunk")
     ap.add_argument("--hz", type=float, default=30.0)
+    ap.add_argument("--no-embed", dest="embed", action="store_false",
+                    help="don't save DINOv2 features of each call's images (training data for a camera judge)")
     ap.add_argument("--act", action="store_true", help="really skip (owner OK on the arm only)")
     ap.add_argument("--report", action="store_true", help="summarise --log and exit")
     a = ap.parse_args(argv)
