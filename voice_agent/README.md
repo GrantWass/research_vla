@@ -179,7 +179,7 @@ synonyms (rubber duck → duck, cube → rubik's cube, squishy ball → blue nee
 push) and runs the matching prompt from `skills.PROMPTS` with no Claude call. Clauses joined by "then" / ";" become
 steps; a stack is one skill.
 
-Anything it can't fully account for goes to `--router-fallback` (claude-code by default, or claude, or none = ask
+Word order is free: roles come from cue words ("next to X", "on top of X", "out of the bowl"), and "it" refers to the previous step's object. Harmless extra words ("carefully", "little") are ignored and logged, up to 3. Words that change the meaning (not, unless, if, all, both, near, behind, away, ...) go to Claude. Anything else it can't fully account for goes to `--router-fallback` (claude-code by default, or claude, or none = ask
 the user). Examples: an unknown word ("carefully"), a push with no direction, an object not on the rig, "it",
 "clean up the table". Replans also go to Claude.
 

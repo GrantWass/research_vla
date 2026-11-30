@@ -35,7 +35,16 @@ ROUTED = {
         ["put the duck in the bowl and then put the blue needoh on top of it"],
     "put the needoh on top of the duck in the bowl":
         ["put the duck in the bowl and then put the blue needoh on top of it"],
-    "pick up the duck then put it down": None,  # "it" is resolved by Claude, not the parser
+    "pick up the duck then put it down": ["pick up the duck", "put down the duck"],
+    "pick up the duck carefully": ["pick up the duck"],
+    "gently push the cube to the left": ["push the rubik's cube left"],
+    "next to the orange, put the needoh": ["put the blue needoh next to the orange"],
+    "into the bowl with the duck": None,
+    "the duck, put it in the bowl please": ["put the duck in the bowl"],
+    "slowly grab the little rubber duck": ["pick up the duck"],
+    "out of the bowl take the orange": ["take the orange out of the bowl"],
+    "stack the needoh on the duck in the bowl": ["put the duck in the bowl and then put the blue needoh on top of it"],
+    "put the duck in the red bowl": ["put the duck in the bowl"],
     "pick up the orange then put the duck in the bowl": ["pick up the orange", "put the duck in the bowl"],
     "push the cube left; push the cube right": ["push the rubik's cube left", "push the rubik's cube right"],
 }
@@ -47,7 +56,11 @@ TO_CLAUDE = [
     "put everything in the bowl",         # needs a plan
     "swap the duck and the orange",
     "put the banana in the bowl",         # not on the rig
-    "pick up the duck carefully",         # an extra word the parser can't promise
+    "don't pick up the duck",             # negation
+    "pick up the duck if it is upright",  # condition
+    "put the duck in the bowl near the orange",  # spatial detail the skill can't do
+    "put the duck and the orange in the bowl",
+    "pick up the duck very very slowly and really carefully please now",  # too much unexplained
     "put the duck in the bowl unless it is wet",
     "pick up the bowl",
     "put the duck next to the duck",

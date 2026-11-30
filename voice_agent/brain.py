@@ -360,17 +360,17 @@ class RouterBrain:
     then the fallback brain (Claude) checks each routed subtask and the end result, without planning them."""
 
     def __init__(self, fallback=None, check_with_fallback: bool = False, log=print):
-        from .router import route
-        self.route, self.fallback, self.check_with_fallback, self.log = route, fallback, check_with_fallback, log
+        from .router import route_detail
+        self.route, self.fallback, self.check_with_fallback, self.log = route_detail, fallback, check_with_fallback, log
         self.scripted = ScriptedBrain()
         self.routed = False
         self.model = getattr(fallback, "model", None)
 
     def plan(self, command: str, snap: dict, history: list[dict] | None = None) -> Plan:
-        prompts = None if history else self.route(command)  # replans need the scene: Claude
+        prompts, ignored = (None, []) if history else self.route(command)  # replans need the scene: Claude
         self.routed = prompts is not None
         if self.routed:
-            self.log(f"router: {command!r} -> {prompts}")
+            self.log(f"router: {command!r} -> {prompts}" + (f" (ignored: {' '.join(ignored)})" if ignored else ""))
             return Plan(subtasks=[{"prompt": p, "goal": p} for p in prompts], say=f"{len(prompts)} step(s).")
         if self.fallback is None:
             return Plan(question=f"Couldn't map {command!r} to a trained skill (no Claude fallback configured).")
