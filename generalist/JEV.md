@@ -207,3 +207,35 @@ shared, so that is a new server mode for the owner to OK.
 | full every call | ~0.77 of today's | ~equal to 10 steps |
 | full / partial alternating | ~0.45 | ~+3% |
 | judge decides full vs partial | ~0.4-0.5 | in between |
+
+### Partial-call server (built 2026-11-30, no arm)
+`real_robot/partial_policy.py` subclasses `LerobotPolicy` and reuses `lerobot_policy`'s server unchanged, so the
+shared file is untouched.
+- **Full call:** compiled prefix, then a 3-step denoise as one CUDA graph (`GraphDenoiser`, n=1).
+- **Partial call:** when an observation carries `_partial`, only new noise is copied in and the graph is replayed on
+  the cached prefix. The result is re-anchored to the current state. At most `--max-partial` (default 1) in a row.
+- **Proxy:** `real_robot.skip_proxy --partial` sends `_partial` whenever its judge would have skipped.
+
+| check (no arm) | full | partial |
+|---|---|---|
+| client-side latency, replay of ep 74 | 105 ms (124 ms with an eager prefix) | 22 ms |
+| distance from the compiled 10-step server's chunk on the same frame | 0.0070 (sampling noise) | 0.0136 (offline estimate 0.0165) |
+| chunk start vs arm state | same | same |
+| mock voice_agent run through the proxy | 118 calls, 105 ms median | 118 calls, 14 ms median |
+
+- **Mock run:** runner status ok, 233 chunks, 0 starved steps. The average was 59 ms per call against about 112 ms on
+  today's 10-step compiled server, **about half the GPU time**.
+- **First compile:** about 77 s.
+- **Tests:** `tests/test_skip_proxy.py` (judge: skip on plan, age cap, gripper gate, chunk used up, reuse padding),
+  6 pass. `generalist/partial_check.py` is the no-arm equivalence and latency check.
+
+**On the arm**, after the shadow run, with the owner's OK:
+
+```bash
+~/lerobot_robot_piper/.venv/bin/python -m real_robot.partial_policy --lerobot <run 3 or 4 merged> --base-offset-deg 90 \
+    --noise-seed 0 --denoise-steps 3 --socket ~/.cache/real_robot/generalist_partial.sock
+~/lerobot_robot_piper/.venv/bin/python -m real_robot.skip_proxy --partial \
+    --upstream ~/.cache/real_robot/generalist_partial.sock --log outputs/gen_jev/partial_live.jsonl
+voice_agent/.venv/bin/python -m voice_agent.agent --brain router --router-fallback none \
+    --policy-server ~/.cache/real_robot/generalist_shadow.sock --ckpt <same> --live
+```

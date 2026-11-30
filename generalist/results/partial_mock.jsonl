@@ -1,0 +1,236 @@
+{"t": 1796064827.513, "instruction": "push the rubik's cube left", "skip": false, "why": "no chunk", "call_ms": 115.7, "start_vs_state": 0.0019}
+{"t": 1796064827.638, "instruction": "push the rubik's cube left", "skip": true, "i": 4, "plan_err": 0.0025, "gmove": 0.005, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064827.671, "instruction": "push the rubik's cube left", "skip": false, "i": 1, "plan_err": 0.0019, "gmove": 0.005, "age": 1, "call_ms": 99.2, "dev": 0.0015, "grip_conflict": false, "start_vs_state": 0.0023}
+{"t": 1796064827.887, "instruction": "push the rubik's cube left", "skip": true, "i": 6, "plan_err": 0.0024, "gmove": 0.009, "age": 0, "call_ms": 14.0, "partial": true}
+{"t": 1796064828.02, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.004, "age": 1, "call_ms": 107.2, "dev": 0.0023, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064828.188, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0021, "gmove": 0.008, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064828.319, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.006, "age": 1, "call_ms": 106.4, "dev": 0.0022, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064828.485, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0023, "gmove": 0.005, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064828.618, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.004, "age": 1, "call_ms": 103.8, "dev": 0.0024, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064828.788, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0019, "gmove": 0.006, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064828.92, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 104.6, "dev": 0.0021, "grip_conflict": false, "start_vs_state": 0.0015}
+{"t": 1796064829.088, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0019, "gmove": 0.007, "age": 0, "call_ms": 14.7, "partial": true}
+{"t": 1796064829.222, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 102.2, "dev": 0.0028, "grip_conflict": false, "start_vs_state": 0.0018}
+{"t": 1796064829.387, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0019, "gmove": 0.007, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064829.52, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.006, "age": 1, "call_ms": 102.0, "dev": 0.0025, "grip_conflict": false, "start_vs_state": 0.0018}
+{"t": 1796064829.687, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0025, "gmove": 0.007, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064829.824, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.006, "age": 1, "call_ms": 109.0, "dev": 0.0021, "grip_conflict": false, "start_vs_state": 0.0018}
+{"t": 1796064829.988, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.002, "gmove": 0.005, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064830.121, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.005, "age": 1, "call_ms": 103.5, "dev": 0.0024, "grip_conflict": false, "start_vs_state": 0.0019}
+{"t": 1796064830.289, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.002, "gmove": 0.007, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064830.425, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.006, "age": 1, "call_ms": 114.0, "dev": 0.0024, "grip_conflict": false, "start_vs_state": 0.0018}
+{"t": 1796064830.586, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0026, "gmove": 0.005, "age": 0, "call_ms": 13.6, "partial": true}
+{"t": 1796064830.721, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.007, "age": 1, "call_ms": 103.4, "dev": 0.0029, "grip_conflict": false, "start_vs_state": 0.0024}
+{"t": 1796064830.89, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0027, "gmove": 0.007, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064831.025, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.005, "age": 1, "call_ms": 102.3, "dev": 0.002, "grip_conflict": false, "start_vs_state": 0.0018}
+{"t": 1796064831.191, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0019, "gmove": 0.009, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064831.322, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.008, "age": 1, "call_ms": 103.2, "dev": 0.0025, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064831.488, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0019, "gmove": 0.007, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064831.626, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.007, "age": 1, "call_ms": 105.9, "dev": 0.0025, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064831.789, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.002, "gmove": 0.008, "age": 0, "call_ms": 13.8, "partial": true}
+{"t": 1796064831.923, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.006, "age": 1, "call_ms": 103.9, "dev": 0.0027, "grip_conflict": false, "start_vs_state": 0.002}
+{"t": 1796064832.09, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0021, "gmove": 0.008, "age": 0, "call_ms": 14.4, "partial": true}
+{"t": 1796064832.226, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.006, "age": 1, "call_ms": 105.2, "dev": 0.0024, "grip_conflict": false, "start_vs_state": 0.0019}
+{"t": 1796064832.388, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0016, "gmove": 0.008, "age": 0, "call_ms": 14.7, "partial": true}
+{"t": 1796064832.523, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.001, "gmove": 0.007, "age": 1, "call_ms": 107.0, "dev": 0.0022, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064832.692, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.002, "gmove": 0.007, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064832.827, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.007, "age": 1, "call_ms": 104.5, "dev": 0.0026, "grip_conflict": false, "start_vs_state": 0.0024}
+{"t": 1796064832.993, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0021, "gmove": 0.008, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064833.124, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.007, "age": 1, "call_ms": 105.6, "dev": 0.0026, "grip_conflict": false, "start_vs_state": 0.0024}
+{"t": 1796064833.293, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0021, "gmove": 0.008, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064833.427, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.005, "age": 1, "call_ms": 105.0, "dev": 0.0027, "grip_conflict": false, "start_vs_state": 0.0023}
+{"t": 1796064833.589, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0021, "gmove": 0.006, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064833.725, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 104.9, "dev": 0.0029, "grip_conflict": false, "start_vs_state": 0.0026}
+{"t": 1796064833.89, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0028, "gmove": 0.008, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064834.028, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.007, "age": 1, "call_ms": 107.0, "dev": 0.0028, "grip_conflict": false, "start_vs_state": 0.0026}
+{"t": 1796064834.191, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0024, "gmove": 0.007, "age": 0, "call_ms": 13.6, "partial": true}
+{"t": 1796064834.325, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.006, "age": 1, "call_ms": 101.6, "dev": 0.0031, "grip_conflict": false, "start_vs_state": 0.0027}
+{"t": 1796064834.493, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0025, "gmove": 0.008, "age": 0, "call_ms": 14.4, "partial": true}
+{"t": 1796064834.629, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.008, "age": 1, "call_ms": 103.5, "dev": 0.0032, "grip_conflict": false, "start_vs_state": 0.0025}
+{"t": 1796064834.792, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0024, "gmove": 0.007, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064834.926, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.007, "age": 1, "call_ms": 100.2, "dev": 0.0022, "grip_conflict": false, "start_vs_state": 0.0032}
+{"t": 1796064835.095, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0018, "gmove": 0.005, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064835.229, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.001, "gmove": 0.006, "age": 1, "call_ms": 105.4, "dev": 0.0043, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064835.395, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.004, "gmove": 0.008, "age": 0, "call_ms": 14.4, "partial": true}
+{"t": 1796064835.527, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.001, "gmove": 0.005, "age": 1, "call_ms": 101.6, "dev": 0.0023, "grip_conflict": false, "start_vs_state": 0.0015}
+{"t": 1796064835.693, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0017, "gmove": 0.008, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064835.83, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.006, "age": 1, "call_ms": 104.0, "dev": 0.0032, "grip_conflict": false, "start_vs_state": 0.0018}
+{"t": 1796064835.995, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0022, "gmove": 0.008, "age": 0, "call_ms": 14.0, "partial": true}
+{"t": 1796064836.127, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.006, "age": 1, "call_ms": 100.1, "dev": 0.0038, "grip_conflict": false, "start_vs_state": 0.0019}
+{"t": 1796064836.293, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0031, "gmove": 0.009, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064836.431, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.007, "age": 1, "call_ms": 104.4, "dev": 0.0043, "grip_conflict": false, "start_vs_state": 0.0023}
+{"t": 1796064836.593, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0038, "gmove": 0.008, "age": 0, "call_ms": 13.8, "partial": true}
+{"t": 1796064836.728, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.008, "age": 1, "call_ms": 105.6, "dev": 0.0044, "grip_conflict": false, "start_vs_state": 0.0027}
+{"t": 1796064836.896, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.004, "gmove": 0.007, "age": 0, "call_ms": 14.4, "partial": true}
+{"t": 1796064837.032, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.006, "age": 1, "call_ms": 105.9, "dev": 0.0031, "grip_conflict": false, "start_vs_state": 0.0018}
+{"t": 1796064837.196, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0029, "gmove": 0.008, "age": 0, "call_ms": 13.8, "partial": true}
+{"t": 1796064837.329, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0005, "gmove": 0.008, "age": 1, "call_ms": 104.6, "dev": 0.0035, "grip_conflict": false, "start_vs_state": 0.0028}
+{"t": 1796064837.497, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0027, "gmove": 0.008, "age": 0, "call_ms": 14.4, "partial": true}
+{"t": 1796064837.632, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.005, "age": 1, "call_ms": 103.5, "dev": 0.0034, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064837.796, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0033, "gmove": 0.009, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064837.93, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.007, "age": 1, "call_ms": 104.6, "dev": 0.0028, "grip_conflict": false, "start_vs_state": 0.002}
+{"t": 1796064838.099, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0027, "gmove": 0.008, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064838.233, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.006, "age": 1, "call_ms": 103.3, "dev": 0.0024, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064838.398, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0025, "gmove": 0.005, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064838.53, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 111.3, "dev": 0.0023, "grip_conflict": false, "start_vs_state": 0.0012}
+{"t": 1796064838.692, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0021, "gmove": 0.007, "age": 0, "call_ms": 14.5, "partial": true}
+{"t": 1796064838.831, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.005, "age": 1, "call_ms": 104.7, "dev": 0.0032, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064838.999, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0028, "gmove": 0.007, "age": 0, "call_ms": 14.0, "partial": true}
+{"t": 1796064839.131, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 104.6, "dev": 0.0033, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064839.299, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0028, "gmove": 0.007, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064839.434, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.007, "age": 1, "call_ms": 105.0, "dev": 0.0045, "grip_conflict": false, "start_vs_state": 0.0023}
+{"t": 1796064839.6, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0039, "gmove": 0.007, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064839.731, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 102.6, "dev": 0.0039, "grip_conflict": false, "start_vs_state": 0.003}
+{"t": 1796064839.901, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0035, "gmove": 0.008, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064840.035, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 107.9, "dev": 0.0038, "grip_conflict": false, "start_vs_state": 0.0023}
+{"t": 1796064840.199, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0035, "gmove": 0.008, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064840.331, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.007, "age": 1, "call_ms": 105.8, "dev": 0.0034, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064840.501, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0031, "gmove": 0.008, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064840.636, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.006, "age": 1, "call_ms": 109.7, "dev": 0.0029, "grip_conflict": false, "start_vs_state": 0.0019}
+{"t": 1796064840.801, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0023, "gmove": 0.007, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064840.932, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.005, "age": 1, "call_ms": 102.3, "dev": 0.0031, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064841.1, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.003, "gmove": 0.007, "age": 0, "call_ms": 14.4, "partial": true}
+{"t": 1796064841.232, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.007, "age": 1, "call_ms": 103.5, "dev": 0.004, "grip_conflict": false, "start_vs_state": 0.0023}
+{"t": 1796064841.4, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0038, "gmove": 0.007, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064841.533, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.006, "age": 1, "call_ms": 103.1, "dev": 0.0028, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064841.702, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0024, "gmove": 0.008, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064841.837, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.006, "age": 1, "call_ms": 104.5, "dev": 0.0034, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064841.999, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0031, "gmove": 0.007, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064842.134, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 102.5, "dev": 0.003, "grip_conflict": false, "start_vs_state": 0.0019}
+{"t": 1796064842.303, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0026, "gmove": 0.007, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064842.437, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 104.5, "dev": 0.003, "grip_conflict": false, "start_vs_state": 0.0023}
+{"t": 1796064842.604, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0028, "gmove": 0.007, "age": 0, "call_ms": 14.8, "partial": true}
+{"t": 1796064842.735, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.006, "age": 1, "call_ms": 102.8, "dev": 0.0038, "grip_conflict": false, "start_vs_state": 0.0031}
+{"t": 1796064842.904, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0026, "gmove": 0.008, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064843.038, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.006, "age": 1, "call_ms": 105.7, "dev": 0.0038, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064843.202, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0033, "gmove": 0.007, "age": 0, "call_ms": 14.5, "partial": true}
+{"t": 1796064843.336, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.007, "age": 1, "call_ms": 108.7, "dev": 0.0034, "grip_conflict": false, "start_vs_state": 0.0027}
+{"t": 1796064843.505, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0027, "gmove": 0.008, "age": 0, "call_ms": 14.7, "partial": true}
+{"t": 1796064843.639, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.006, "age": 1, "call_ms": 103.8, "dev": 0.0037, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064843.803, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0036, "gmove": 0.007, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064843.936, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.006, "age": 1, "call_ms": 102.2, "dev": 0.0057, "grip_conflict": false, "start_vs_state": 0.0039}
+{"t": 1796064844.102, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0048, "gmove": 0.007, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064844.239, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.006, "age": 1, "call_ms": 105.3, "dev": 0.003, "grip_conflict": false, "start_vs_state": 0.0026}
+{"t": 1796064844.405, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0021, "gmove": 0.006, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064844.536, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 103.3, "dev": 0.0037, "grip_conflict": false, "start_vs_state": 0.0035}
+{"t": 1796064844.703, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.003, "gmove": 0.007, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064844.84, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.006, "age": 1, "call_ms": 106.4, "dev": 0.003, "grip_conflict": false, "start_vs_state": 0.0024}
+{"t": 1796064845.006, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0029, "gmove": 0.007, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064845.137, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.007, "age": 1, "call_ms": 101.7, "dev": 0.0039, "grip_conflict": false, "start_vs_state": 0.0037}
+{"t": 1796064845.304, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.003, "gmove": 0.007, "age": 0, "call_ms": 14.4, "partial": true}
+{"t": 1796064845.441, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.001, "gmove": 0.007, "age": 1, "call_ms": 102.0, "dev": 0.0027, "grip_conflict": false, "start_vs_state": 0.0025}
+{"t": 1796064845.604, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0027, "gmove": 0.007, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064845.734, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.006, "age": 1, "call_ms": 103.8, "dev": 0.0036, "grip_conflict": false, "start_vs_state": 0.0034}
+{"t": 1796064845.907, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0029, "gmove": 0.006, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064846.042, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.001, "gmove": 0.006, "age": 1, "call_ms": 104.2, "dev": 0.0023, "grip_conflict": false, "start_vs_state": 0.002}
+{"t": 1796064846.208, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0022, "gmove": 0.006, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064846.337, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.007, "age": 1, "call_ms": 110.3, "dev": 0.005, "grip_conflict": false, "start_vs_state": 0.0034}
+{"t": 1796064846.508, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0038, "gmove": 0.008, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064846.642, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.005, "age": 1, "call_ms": 108.5, "dev": 0.0034, "grip_conflict": false, "start_vs_state": 0.0036}
+{"t": 1796064846.808, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0029, "gmove": 0.006, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064846.94, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.006, "age": 1, "call_ms": 107.2, "dev": 0.0035, "grip_conflict": false, "start_vs_state": 0.0037}
+{"t": 1796064847.108, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0029, "gmove": 0.007, "age": 0, "call_ms": 14.0, "partial": true}
+{"t": 1796064847.243, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.006, "age": 1, "call_ms": 102.3, "dev": 0.0038, "grip_conflict": false, "start_vs_state": 0.0037}
+{"t": 1796064847.406, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0035, "gmove": 0.008, "age": 0, "call_ms": 14.6, "partial": true}
+{"t": 1796064847.54, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.006, "age": 1, "call_ms": 101.2, "dev": 0.0026, "grip_conflict": false, "start_vs_state": 0.0034}
+{"t": 1796064847.708, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0011, "gmove": 0.008, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064847.844, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.007, "age": 1, "call_ms": 106.1, "dev": 0.0023, "grip_conflict": false, "start_vs_state": 0.0026}
+{"t": 1796064848.005, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0014, "gmove": 0.007, "age": 0, "call_ms": 14.0, "partial": true}
+{"t": 1796064848.14, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0005, "gmove": 0.007, "age": 1, "call_ms": 103.6, "dev": 0.002, "grip_conflict": false, "start_vs_state": 0.0019}
+{"t": 1796064848.309, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0007, "gmove": 0.008, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064848.444, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.007, "age": 1, "call_ms": 104.7, "dev": 0.0027, "grip_conflict": false, "start_vs_state": 0.0024}
+{"t": 1796064848.609, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0015, "gmove": 0.005, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064848.741, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.006, "age": 1, "call_ms": 103.3, "dev": 0.0023, "grip_conflict": false, "start_vs_state": 0.0024}
+{"t": 1796064848.907, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0015, "gmove": 0.007, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064849.045, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.006, "age": 1, "call_ms": 103.4, "dev": 0.003, "grip_conflict": false, "start_vs_state": 0.0029}
+{"t": 1796064849.208, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0013, "gmove": 0.009, "age": 0, "call_ms": 14.0, "partial": true}
+{"t": 1796064849.342, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.007, "age": 1, "call_ms": 106.3, "dev": 0.0021, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064849.511, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0012, "gmove": 0.008, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064849.645, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.006, "age": 1, "call_ms": 105.4, "dev": 0.0022, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064849.811, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0013, "gmove": 0.009, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064849.942, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.007, "age": 1, "call_ms": 104.9, "dev": 0.0031, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064850.108, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0019, "gmove": 0.007, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064850.246, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.007, "age": 1, "call_ms": 104.8, "dev": 0.0027, "grip_conflict": false, "start_vs_state": 0.0018}
+{"t": 1796064850.409, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0017, "gmove": 0.006, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064850.542, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.006, "age": 1, "call_ms": 104.2, "dev": 0.0031, "grip_conflict": false, "start_vs_state": 0.0026}
+{"t": 1796064850.709, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.002, "gmove": 0.008, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064850.843, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.006, "age": 1, "call_ms": 101.1, "dev": 0.0026, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064851.01, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0014, "gmove": 0.009, "age": 0, "call_ms": 14.0, "partial": true}
+{"t": 1796064851.144, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0005, "gmove": 0.007, "age": 1, "call_ms": 113.5, "dev": 0.0033, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064851.312, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0027, "gmove": 0.008, "age": 0, "call_ms": 14.4, "partial": true}
+{"t": 1796064851.447, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0005, "gmove": 0.007, "age": 1, "call_ms": 105.8, "dev": 0.0029, "grip_conflict": false, "start_vs_state": 0.0024}
+{"t": 1796064851.612, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0019, "gmove": 0.008, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064851.744, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0004, "gmove": 0.005, "age": 1, "call_ms": 103.6, "dev": 0.0033, "grip_conflict": false, "start_vs_state": 0.0038}
+{"t": 1796064851.912, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0014, "gmove": 0.009, "age": 0, "call_ms": 14.5, "partial": true}
+{"t": 1796064852.047, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.008, "age": 1, "call_ms": 103.9, "dev": 0.003, "grip_conflict": false, "start_vs_state": 0.0026}
+{"t": 1796064852.213, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.002, "gmove": 0.01, "age": 0, "call_ms": 13.8, "partial": true}
+{"t": 1796064852.344, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0005, "gmove": 0.007, "age": 1, "call_ms": 102.7, "dev": 0.0024, "grip_conflict": false, "start_vs_state": 0.0023}
+{"t": 1796064852.51, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0017, "gmove": 0.009, "age": 0, "call_ms": 13.4, "partial": true}
+{"t": 1796064852.648, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0004, "gmove": 0.006, "age": 1, "call_ms": 105.8, "dev": 0.0022, "grip_conflict": false, "start_vs_state": 0.002}
+{"t": 1796064852.811, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0009, "gmove": 0.01, "age": 0, "call_ms": 13.6, "partial": true}
+{"t": 1796064852.946, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0004, "gmove": 0.008, "age": 1, "call_ms": 103.8, "dev": 0.0027, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064853.114, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0023, "gmove": 0.007, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064853.249, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 106.6, "dev": 0.0027, "grip_conflict": false, "start_vs_state": 0.0018}
+{"t": 1796064853.412, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0023, "gmove": 0.007, "age": 0, "call_ms": 14.0, "partial": true}
+{"t": 1796064853.546, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0005, "gmove": 0.005, "age": 1, "call_ms": 106.0, "dev": 0.0021, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064853.714, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0018, "gmove": 0.008, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064853.85, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0005, "gmove": 0.007, "age": 1, "call_ms": 110.8, "dev": 0.0028, "grip_conflict": false, "start_vs_state": 0.0017}
+{"t": 1796064854.012, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0017, "gmove": 0.007, "age": 0, "call_ms": 14.0, "partial": true}
+{"t": 1796064854.145, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0004, "gmove": 0.006, "age": 1, "call_ms": 104.6, "dev": 0.0028, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064854.316, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.002, "gmove": 0.01, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064854.45, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0004, "gmove": 0.007, "age": 1, "call_ms": 105.6, "dev": 0.003, "grip_conflict": false, "start_vs_state": 0.002}
+{"t": 1796064854.614, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0016, "gmove": 0.006, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064854.747, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0005, "gmove": 0.005, "age": 1, "call_ms": 100.9, "dev": 0.0031, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064854.914, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0028, "gmove": 0.009, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064855.051, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0004, "gmove": 0.007, "age": 1, "call_ms": 104.5, "dev": 0.0027, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064855.215, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0018, "gmove": 0.007, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064855.348, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0005, "gmove": 0.007, "age": 1, "call_ms": 101.6, "dev": 0.0035, "grip_conflict": false, "start_vs_state": 0.0026}
+{"t": 1796064855.517, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0023, "gmove": 0.008, "age": 0, "call_ms": 15.1, "partial": true}
+{"t": 1796064855.652, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0005, "gmove": 0.007, "age": 1, "call_ms": 106.1, "dev": 0.0035, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064855.81, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0024, "gmove": 0.008, "age": 0, "call_ms": 13.1, "partial": true}
+{"t": 1796064855.95, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.008, "age": 1, "call_ms": 103.4, "dev": 0.0032, "grip_conflict": false, "start_vs_state": 0.0017}
+{"t": 1796064856.118, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0023, "gmove": 0.009, "age": 0, "call_ms": 14.4, "partial": true}
+{"t": 1796064856.252, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.008, "age": 1, "call_ms": 103.6, "dev": 0.0035, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064856.418, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.002, "gmove": 0.008, "age": 0, "call_ms": 13.6, "partial": true}
+{"t": 1796064856.549, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0004, "gmove": 0.008, "age": 1, "call_ms": 105.9, "dev": 0.0029, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064856.718, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0017, "gmove": 0.005, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064856.852, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.005, "age": 1, "call_ms": 105.4, "dev": 0.0028, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064857.018, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0015, "gmove": 0.009, "age": 0, "call_ms": 13.6, "partial": true}
+{"t": 1796064857.149, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0004, "gmove": 0.007, "age": 1, "call_ms": 101.8, "dev": 0.0029, "grip_conflict": false, "start_vs_state": 0.0019}
+{"t": 1796064857.318, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0024, "gmove": 0.007, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064857.45, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0005, "gmove": 0.008, "age": 1, "call_ms": 104.6, "dev": 0.0025, "grip_conflict": false, "start_vs_state": 0.002}
+{"t": 1796064857.619, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0017, "gmove": 0.006, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064857.75, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.006, "age": 1, "call_ms": 104.6, "dev": 0.0028, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064857.919, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0019, "gmove": 0.006, "age": 0, "call_ms": 14.1, "partial": true}
+{"t": 1796064858.054, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.007, "age": 1, "call_ms": 103.0, "dev": 0.0022, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064858.22, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0015, "gmove": 0.007, "age": 0, "call_ms": 13.6, "partial": true}
+{"t": 1796064858.351, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.007, "age": 1, "call_ms": 104.6, "dev": 0.0042, "grip_conflict": false, "start_vs_state": 0.0023}
+{"t": 1796064858.52, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0038, "gmove": 0.008, "age": 0, "call_ms": 14.4, "partial": true}
+{"t": 1796064858.654, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0005, "gmove": 0.007, "age": 1, "call_ms": 102.2, "dev": 0.0029, "grip_conflict": false, "start_vs_state": 0.0023}
+{"t": 1796064858.82, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0019, "gmove": 0.008, "age": 0, "call_ms": 13.7, "partial": true}
+{"t": 1796064858.952, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.007, "age": 1, "call_ms": 105.5, "dev": 0.0035, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064859.119, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0024, "gmove": 0.01, "age": 0, "call_ms": 13.5, "partial": true}
+{"t": 1796064859.252, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.008, "age": 1, "call_ms": 104.0, "dev": 0.0035, "grip_conflict": false, "start_vs_state": 0.0018}
+{"t": 1796064859.418, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0032, "gmove": 0.008, "age": 0, "call_ms": 13.8, "partial": true}
+{"t": 1796064859.551, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.006, "age": 1, "call_ms": 104.7, "dev": 0.0024, "grip_conflict": false, "start_vs_state": 0.0025}
+{"t": 1796064859.722, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0015, "gmove": 0.009, "age": 0, "call_ms": 14.9, "partial": true}
+{"t": 1796064859.856, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.008, "age": 1, "call_ms": 105.9, "dev": 0.0038, "grip_conflict": false, "start_vs_state": 0.002}
+{"t": 1796064860.021, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0028, "gmove": 0.007, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064860.153, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 105.7, "dev": 0.0021, "grip_conflict": false, "start_vs_state": 0.0025}
+{"t": 1796064860.319, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0016, "gmove": 0.007, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064860.456, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0008, "gmove": 0.006, "age": 1, "call_ms": 108.5, "dev": 0.003, "grip_conflict": false, "start_vs_state": 0.0026}
+{"t": 1796064860.62, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0022, "gmove": 0.008, "age": 0, "call_ms": 14.0, "partial": true}
+{"t": 1796064860.753, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.001, "gmove": 0.005, "age": 1, "call_ms": 104.3, "dev": 0.0028, "grip_conflict": false, "start_vs_state": 0.0021}
+{"t": 1796064860.921, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0018, "gmove": 0.005, "age": 0, "call_ms": 14.0, "partial": true}
+{"t": 1796064861.057, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0009, "gmove": 0.004, "age": 1, "call_ms": 104.9, "dev": 0.0023, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064861.222, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0016, "gmove": 0.006, "age": 0, "call_ms": 14.2, "partial": true}
+{"t": 1796064861.355, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0011, "gmove": 0.005, "age": 1, "call_ms": 102.8, "dev": 0.0033, "grip_conflict": false, "start_vs_state": 0.0023}
+{"t": 1796064861.523, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0018, "gmove": 0.007, "age": 0, "call_ms": 14.3, "partial": true}
+{"t": 1796064861.658, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.005, "age": 1, "call_ms": 104.8, "dev": 0.0025, "grip_conflict": false, "start_vs_state": 0.0022}
+{"t": 1796064861.82, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0024, "gmove": 0.008, "age": 0, "call_ms": 14.0, "partial": true}
+{"t": 1796064861.954, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.001, "gmove": 0.004, "age": 1, "call_ms": 101.5, "dev": 0.0045, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064862.123, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0039, "gmove": 0.007, "age": 0, "call_ms": 14.4, "partial": true}
+{"t": 1796064862.258, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0006, "gmove": 0.005, "age": 1, "call_ms": 106.8, "dev": 0.0028, "grip_conflict": false, "start_vs_state": 0.0016}
+{"t": 1796064862.423, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.0024, "gmove": 0.01, "age": 0, "call_ms": 13.9, "partial": true}
+{"t": 1796064862.556, "instruction": "push the rubik's cube left", "skip": false, "i": 4, "plan_err": 0.0007, "gmove": 0.007, "age": 1, "call_ms": 104.6, "dev": 0.0041, "grip_conflict": false, "start_vs_state": 0.0019}
+{"t": 1796064862.723, "instruction": "push the rubik's cube left", "skip": true, "i": 5, "plan_err": 0.004, "gmove": 0.008, "age": 0, "call_ms": 14.6, "partial": true}

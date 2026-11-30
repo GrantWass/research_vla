@@ -11,6 +11,8 @@ shadow (default): every call still runs. When the judge would skip, the old chun
   now, and that chunk plans no gripper move over the next --window steps, and the chunk is at most --kmax calls old).
   After the fresh chunk returns, the log records how far the reused window would have been from it (the label). No
   behaviour change: this is the safe first live step.
+partial (--partial, upstream = real_robot.partial_policy): on a skip, the server reruns only the denoise on its cached
+  prefix, re-anchored to the current state (~26 ms vs ~124 ms client-side, offline error 0.0688 vs reuse 0.0800).
 act (--act, needs the owner's OK on the arm): when the judge says skip, answer with the old chunk shifted to now
   instead of calling the server. Saves the GPU call.
 
@@ -88,7 +90,7 @@ def serve(a):
     if os.path.exists(a.socket):
         os.unlink(a.socket)
     with Listener(a.socket, family="AF_UNIX", authkey=_AUTHKEY) as lis:
-        print(f"skip proxy ({'act' if a.act else 'shadow'}) on {a.socket} -> {a.upstream}, log {a.log}", flush=True)
+        print(f"skip proxy ({'partial' if a.partial else 'act' if a.act else 'shadow'}) on {a.socket} -> {a.upstream}, log {a.log}", flush=True)
         while True:
             with lis.accept() as run, Client(a.upstream, family="AF_UNIX", authkey=_AUTHKEY) as up:
                 judge.reset(); n = skipped = 0; embeds = []; last_dtype = None
@@ -108,7 +110,18 @@ def serve(a):
                     st = np.asarray(obs["state"], np.float64)
                     skip, info = judge.decide(st, now)
                     rec = {"t": round(time.time(), 3), "instruction": obs.get("instruction"), "skip": skip, **info}
-                    if skip and a.act:
+                    if skip and a.partial:  # cheap call: the server reuses its cached prefix (partial_policy)
+                        t1 = time.perf_counter()
+                        up.send((func, dict(obs, _partial=True)))
+                        ok, val = up.recv()
+                        rec["call_ms"] = round(1000 * (time.perf_counter() - t1), 1); rec["partial"] = True
+                        run.send((ok, val))
+                        if ok:
+                            age = judge.age
+                            judge.fresh(chunk_array(val), now)
+                            judge.age = age + 1  # the prefix keeps aging until a full call
+                        skipped += 1
+                    elif skip and a.act:
                         out = judge.reused(now)
                         run.send((True, out.astype(last_dtype) if last_dtype is not None else out))
                         skipped += 1
@@ -141,7 +154,7 @@ def serve(a):
                     path = a.log.replace(".jsonl", "") + f"_emb_{int(time.time())}.npz"
                     np.savez_compressed(path, X=np.stack(embeds).astype(np.float16))
                     print(f"embeddings -> {path}", flush=True)
-                print(f"run finished: {n} calls, {skipped} answered from the old chunk", flush=True)
+                print(f"run finished: {n} calls, {skipped} {'partial calls' if a.partial else 'answered from the old chunk'}", flush=True)
 
 
 def report(a):
@@ -172,6 +185,9 @@ def main(argv=None) -> int:
     ap.add_argument("--hz", type=float, default=30.0)
     ap.add_argument("--no-embed", dest="embed", action="store_false",
                     help="don't save DINOv2 features of each call's images (training data for a camera judge)")
+    ap.add_argument("--partial", action="store_true",
+                    help="on a skip, ask the server for a partial call (cached prefix, new denoise); needs "
+                         "real_robot.partial_policy upstream")
     ap.add_argument("--act", action="store_true", help="really skip (owner OK on the arm only)")
     ap.add_argument("--report", action="store_true", help="summarise --log and exit")
     a = ap.parse_args(argv)

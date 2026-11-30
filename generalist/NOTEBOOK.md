@@ -319,3 +319,7 @@ Dated entries, newest last. Failures and withdrawn results stay in.
 - Negative results: the spread of 2 noises as uncertainty; choosing the horizon at call time.
 - Partial calls (cached prefix + 3-step denoise, about 10-15% of a call): 0.0688 against reuse 0.0800, fresh 0.0656.
 - 3 steps is not damped; 1 step overshoots (+40% speed), so don't use it. Details: generalist/JEV.md "Round 2".
+
+## 2026-11-30 night: partial-call server
+
+- real_robot/partial_policy.py + skip_proxy --partial. Partial calls take 14-22 ms against 105 ms for a full call; mock run averaged 59 ms per call (about half of today). Ready for the arm; see generalist/JEV.md.
