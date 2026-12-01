@@ -42,7 +42,7 @@ pushes. Planner names map to recorded wordings (`skills.TO_TRAINED`). Tests: `te
 
 **Next, on the arm:**
 
-**Full plan (2026-11-30): `generalist/ARM_TESTS.md`.** It covers the router smoke test, the shadow skip run, A/Bs of run 3 vs 4, 10 vs 3 steps and full vs partial calls, commands and decision rules. The list below is the earlier version.
+**Full plan: `generalist/ARM_TESTS.md`.** First session = the blind A/B run 3 vs run 4; router, skip, steps and partial tests come later.
 
 1. A/B run 3 vs run 4 with voice_agent's wordings, same layouts (`generalist/ab_trial.py`), plus
    run 1 on round-1 tasks.
