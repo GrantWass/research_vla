@@ -323,3 +323,70 @@ Dated entries, newest last. Failures and withdrawn results stay in.
 ## 2026-11-30 night: partial-call server
 
 - real_robot/partial_policy.py + skip_proxy --partial. Partial calls take 14-22 ms against 105 ms for a full call; mock run averaged 59 ms per call (about half of today). Ready for the arm; see generalist/JEV.md.
+
+## 2026-12-01: live blind A/B, run 3 vs run 4 → both far below run 1; run 1 control next
+
+- **Setup:** `generalist/ab_trial.py init ab_run3_run4_20261201 --arms run3_run4` (ARM_TESTS.md test 1). Config
+  `piper_1_banana.json` (stop mode: a step over 0.5 rad aborts; 11-24 switched to `piper_1_clamp.json` from trial 7).
+  8 prompts × both models, same layout per pair, random order, hidden mapping, graded live by the operator.
+  Copies of the records: `generalist/results/ab_run3_run4_20261201/`.
+- **Rig trouble first (not counted):** the CAN adapters were unplugged at the start. The wrist camera (Gemini 305)
+  dropped off USB mid-trial several times: hub port 6.4 (USB error -71), then PC port 5, where it fell back from
+  SuperSpeed to USB 2 and came back as port 9 on the same connector. Two session attempts were thrown away
+  (`trials/ab_run3_run4_20261201_attempt1`, `_attempt2`) and interrupted trials moved to `_interrupted/`.
+  `piper_1.json` now lists `port 5|port 9` for `cam_wrist`, and `real_robot/cameras.py` `resolve_device` opens
+  whichever path exists. The cable still needs strain relief: a drop mid-trial still kills that trial.
+- **Result** (A = run 4, one wording; B = run 3, 41 wordings):
+
+  | pair | prompt | kind | run 3 | run 4 |
+  |---|---|---|---|---|
+  | 1 | put the duck in the bowl | round 1 | fail: stopped ~one duck height above it, timed out | fail: same |
+  | 2 | pick up the yellow duck (orange beside it) | round 1 | **unsafe**: erratic, nearly fell back toward the operator | fail: shook at the hover, then went for the orange |
+  | 3 | take the orange out of the bowl | round 1 | partial: reached it, grip too gentle to lift | partial: same, faster |
+  | 4 | push the rubik's cube left | round 1 | fail: rocking, safety abort (J1 -0.52 rad in one step) | fail: rocking, getting more aggressive, abort (J1 -0.50) |
+  | 5 | push the rubik's cube right (same layout) | round 1 | fail: rocking, abort (J1 -0.50) | fail: hovered over the cube (an unrecorded earlier attempt pushed it *left*, hard) |
+  | 6 | push the duck left | round 2 | fail: started to, then rocked hard | fail: rocked between the duck and the hover |
+  | 7 | duck in the bowl, then needoh on top | round 2 | partial: duck in, needoh almost | partial: duck in, never went for the needoh |
+  | 8 | put the orange in the bowl | held-out | partial: lifted it slightly, timed out | **success**, nearly back at hover |
+
+  - Run 4: 2.0 / 8 (round 1 0.5/5, round 2 0.5/2, held-out 1/1), unsafe 0.
+  - Run 3: 1.5 / 8 (round 1 0.5/5, round 2 0.5/2, held-out 0.5/1), unsafe 1.
+- **Run 3 vs run 4:** no real difference: they differ by one cell, and 8 pairs only show large gaps. By the
+  pre-set rule (unsafe is a veto; on a tie keep run 4) **run 4 is the pick of the two**, but neither is fit to deploy.
+- **The bigger finding: both are far below run 1.** On the prompts the 11-24 session shared, run 1 went: duck in the
+  bowl success, push the cube left success, orange in the bowl success. Today both models failed the first two, and
+  only run 4 did the third. New failure modes not seen on 11-24 with run 1: shaking and rocking at or near the
+  hover (pairs 2, 4, 5, 6), three J1 safety aborts on cube pushes, and stalling one object-height above the target.
+- **Two explanations, not yet separated:**
+  1. Round 2's 30 demos (12 pushes that end 60-83° off the hover, holding demos) hurt closed-loop behaviour on round-1
+     skills, though offline error said otherwise (0.92 vs 1.03). Offline error has misled us before (run 1 vs 2).
+  2. The rig changed since 11-24: the wrist camera moved ports and was flaky today. Camera views at the hover look
+     the same as on 11-24, and the runner code and gripper effort (1000) are unchanged.
+- **Next: a run 1 control on today's rig** (see TRAINING.md Status). If run 1 still does its 11-24 tasks, the
+  regression is in runs 3/4 (round 2 data): keep run 1 for round-1 skills. If run 1 also fails, fix the rig first.
+- **State after the session:** arm 1 parked, motors off. Run 3 and run 4 servers stopped; no generalist server
+  running.
+
+## 2026-12-01 pm: why run 1 did better (offline, from the A/B logs)
+
+Scripts and output: `generalist/results/run1_vs_run34_20261201/` (`rock.py`, `same_input.py`, `same_input.json`).
+- **Cameras unchanged:** mean RGB of the policy's first frames, 11-24 vs 12-01: cam_high 142/138/137 vs 141/139/138,
+  wrist (top band, background) 133/136/137 vs 132/136/139. Same resolution, and the same view by eye.
+- **Wrist camera on 12-01:** 3 unplanned dropouts plus 1 short reconnect, all in the two thrown-away attempts
+  (12:38 stale frames, 12:40 hub disconnect, 13:03 fell to USB 2, 13:14 reconnected in 4 s). **None during the 16
+  graded trials** (13:20-14:06): the graded results are not camera faults.
+- **Closed-loop logs (trajectory.npz):** reversals of 3°+ on J1-J3 per 10 s: run 1 2.6, run 2 4.3, run 3 8.8,
+  run 4 6.6. Almost all of it is pushes: runs 3/4 19-28 per 10 s on 5 of 6 push trials (J2 swinging ~20↔55°),
+  run 1's push 3.6, and run 2's failed push on 11-24 18.4, the same mode. On non-push tasks runs 3/4 move at
+  7-8 °/s against run 1's 12-20 °/s: slow, then stall.
+- **Same input, first call** (each trial's first frame and joints, 4 noise seeds, all three models):
+  - Run 1 on 12-01 frames looks like run 1 on 11-24 frames (non-push reach 18.5° vs 18.5°), so the start
+    observation hasn't drifted.
+  - On picks, runs 3/4 barely move in the first chunk ("pick up the orange" 1.5-3° vs run 1 7-8°; needoh 4-6° vs
+    13-15°). Pushes: run 1 reaches further (42-51° vs 35-47°).
+  - Otherwise the first chunks are similar: the rocking builds up in closed loop, not on the first call.
+- **Reading:** the rig is not the likely cause. Runs 3/4 differ from run 1 by the 30 round-2 demos (and 15.3k vs
+  11.1k steps). A plausible mechanism, not shown: the round-2 pushes end 60-83° off the hover, so mid-push the
+  model flips between "push down" and "return", which is the J2 rocking.
+- **Next:** live blind A/B run 1 vs run 4 on the same 8 prompts. It is the direct test, and the logs say the rig
+  isn't the confound.

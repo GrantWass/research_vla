@@ -1,0 +1,143 @@
+{
+ "created": "2026-12-01 13:20",
+ "trials": [
+  {
+   "id": 1,
+   "pair": 1,
+   "prompt": "put the duck in the bowl",
+   "kind": "round1",
+   "label": "B",
+   "layout": "duck + bowl + 2 other objects"
+  },
+  {
+   "id": 2,
+   "pair": 1,
+   "prompt": "put the duck in the bowl",
+   "kind": "round1",
+   "label": "A",
+   "layout": "restore pair 1's layout (photo of trial 1)"
+  },
+  {
+   "id": 3,
+   "pair": 2,
+   "prompt": "pick up the yellow duck",
+   "kind": "round1",
+   "label": "B",
+   "layout": "duck with the orange right next to it + 1 other object"
+  },
+  {
+   "id": 4,
+   "pair": 2,
+   "prompt": "pick up the yellow duck",
+   "kind": "round1",
+   "label": "A",
+   "layout": "restore pair 2's layout (photo of trial 3)"
+  },
+  {
+   "id": 5,
+   "pair": 3,
+   "prompt": "take the orange out of the bowl",
+   "kind": "round1",
+   "label": "A",
+   "layout": "orange inside the bowl + 2 other objects"
+  },
+  {
+   "id": 6,
+   "pair": 3,
+   "prompt": "take the orange out of the bowl",
+   "kind": "round1",
+   "label": "B",
+   "layout": "restore pair 3's layout (photo of trial 5)"
+  },
+  {
+   "id": 7,
+   "pair": 4,
+   "prompt": "push the rubik's cube left",
+   "kind": "round1",
+   "label": "B",
+   "layout": "cube in the middle, room on both sides"
+  },
+  {
+   "id": 8,
+   "pair": 4,
+   "prompt": "push the rubik's cube left",
+   "kind": "round1",
+   "label": "A",
+   "layout": "restore pair 4's layout (photo of trial 7)"
+  },
+  {
+   "id": 9,
+   "pair": 5,
+   "prompt": "push the rubik's cube right",
+   "kind": "round1",
+   "label": "B",
+   "layout": "SAME layout as the push-left pair"
+  },
+  {
+   "id": 10,
+   "pair": 5,
+   "prompt": "push the rubik's cube right",
+   "kind": "round1",
+   "label": "A",
+   "layout": "restore pair 5's layout (photo of trial 9)"
+  },
+  {
+   "id": 11,
+   "pair": 6,
+   "prompt": "push the duck left",
+   "kind": "round2",
+   "label": "B",
+   "layout": "duck in the middle, room on both sides"
+  },
+  {
+   "id": 12,
+   "pair": 6,
+   "prompt": "push the duck left",
+   "kind": "round2",
+   "label": "A",
+   "layout": "restore pair 6's layout (photo of trial 11)"
+  },
+  {
+   "id": 13,
+   "pair": 7,
+   "prompt": "put the duck in the bowl and then put the needoh on top of it",
+   "kind": "round2",
+   "label": "B",
+   "layout": "duck + needoh + bowl, apart"
+  },
+  {
+   "id": 14,
+   "pair": 7,
+   "prompt": "put the duck in the bowl and then put the needoh on top of it",
+   "kind": "round2",
+   "label": "A",
+   "layout": "restore pair 7's layout (photo of trial 13)"
+  },
+  {
+   "id": 15,
+   "pair": 8,
+   "prompt": "put the orange in the bowl",
+   "kind": "heldout",
+   "label": "A",
+   "layout": "orange + bowl + 2 other objects"
+  },
+  {
+   "id": 16,
+   "pair": 8,
+   "prompt": "put the orange in the bowl",
+   "kind": "heldout",
+   "label": "B",
+   "layout": "restore pair 8's layout (photo of trial 15)"
+  }
+ ],
+ "models": {
+  "run3": {
+   "ckpt": "outputs/generalist_v2_rel_lora32_2ep_20261124-2008/checkpoints/015332/pretrained_model_merged",
+   "about": "rounds 1+2, 41 wordings"
+  },
+  "run4": {
+   "ckpt": "outputs/generalist_v2_1w_rel_lora32_2ep_20261126-1810/checkpoints/015332/pretrained_model_merged",
+   "about": "rounds 1+2, one wording per task"
+  }
+ }
+}

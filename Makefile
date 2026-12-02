@@ -1,5 +1,10 @@
-.PHONY: policy-server policy-server-stop help test test-verbose setup check clean doctor inventory policies install-adapter setup-policy dry-run eval smoke smoke-all robot-venv robot-check teleop quest-setup quest-check quest-teleop park status snapshot home move cans leader-restore policy policy-live record record-check convert merge finetune finetune-job offline-eval align jev-server jev-live
+.PHONY: rig-setup rig-probe rig-doctor voice voice-dry pick pick-summary policy-server policy-server-stop help test test-verbose setup check clean doctor inventory policies install-adapter setup-policy dry-run eval smoke smoke-all robot-venv robot-check teleop quest-setup quest-check quest-teleop park status snapshot home move cans leader-restore policy policy-live gage gage-live gage-v1 gage-v1-live record record-check convert merge finetune finetune-job offline-eval align jev-server jev-live
 .DEFAULT: help
+
+# This computer's settings (LEROBOT_PY, GENERALIST_CKPT, MIC, ...): rig.env, from
+# scripts/rig/setup.sh (NEW_MACHINE.md). Absent on the original robot PC: the defaults below apply.
+-include rig.env
+export CLAUDE_BIN MIC
 
 # Repo venv when present (robot deps), else system python.
 PY ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
@@ -25,6 +30,11 @@ SMOOTH ?= 2
 CONFIG ?= real_robot/configs/piper_1_banana.json
 
 help:
+	@echo "New computer (NEW_MACHINE.md)"
+	@echo "make rig-probe             Find cameras, CAN adapters, mics; write real_robot/configs/local.json"
+	@echo "make rig-doctor [FAST=1]   Read-only: is this PC ready? PASS/WARN/FAIL with the fix"
+	@echo "make voice | voice-dry     Voice agent with the generalist (live | dry: the arm doesn't move)"
+	@echo ""
 	@echo "make test                Unit tests (CPU only; no GPU, Isaac or robot)"
 	@echo "make setup | check       Clone upstream repos at pinned commits | verify the pins"
 	@echo ""
@@ -62,6 +72,21 @@ help:
 	@echo "make doctor | inventory  RoboDojo health check | runnable tasks"
 	@echo "make install-adapter POLICY=<p>  Copy our adapter into XPolicyLab"
 	@echo "make clean               Remove pyc/pycache files"
+
+rig-setup:
+	@bash scripts/rig/setup.sh
+
+rig-probe:
+	$(PY) -m real_robot.rig_probe
+
+rig-doctor:
+	python3 -m real_robot.rig_doctor $(if $(FAST),--fast)
+
+voice:
+	bash voice_agent/demo.sh
+
+voice-dry:
+	DRY=1 bash voice_agent/demo.sh
 
 test:
 	$(PY) -m unittest discover -s tests
@@ -125,12 +150,17 @@ POLICY_SRC = $(if $(wildcard $(POLICY_SOCK)),--policy-server $(POLICY_SOCK),--po
 POLICY_FLAGS = --backend piper --config $(CONFIG) \
 	$(MODEL_FLAGS) $(POLICY_SRC) --end-pose-state --instruction "$(INSTR)" \
 	--max-steps $(STEPS) --execute-steps $(EXEC) --speed $(SPEED) \
-	--async --blend-steps 4 --smooth-hz $(SMOOTH) $(if $(BLEND_FROM),--blend-from $(BLEND_FROM)) $(if $(SPEED_PCT),--speed-percent $(SPEED_PCT))
+	--async --blend-steps 4 --smooth-hz $(SMOOTH) $(if $(SPEED_PCT),--speed-percent $(SPEED_PCT)) $(if $(GRIP_EFFORT),--grip-effort $(GRIP_EFFORT))
 
 # Load + compile the policy once and keep it on the GPU (leave it running in
 # a terminal; Ctrl-C or make policy-server-stop ends it).
+# Server-only options (runs just connect): QUANT=nf4 ADAPTER=<lora dir> (jev-improve/QUANTIZED.md),
+# VERIFIER=<dir> or PICK=random with BEST_OF, SCALES=0.5,1 (noise scales the samples cycle through)
+SERVER_FLAGS = $(if $(QUANT),--quant $(QUANT)) $(if $(ADAPTER),--adapter $(ADAPTER)) \
+	$(if $(VERIFIER),--verifier $(VERIFIER)) $(if $(PICK),--pick $(PICK)) $(if $(SCALES),--noise-scales $(SCALES)) \
+	$(if $(PICK_LOG),--pick-log $(PICK_LOG))
 policy-server:
-	$(LEROBOT_PY) -m real_robot.lerobot_policy $(MODEL_FLAGS) --compile reduce-overhead --socket $(POLICY_SOCK)
+	$(LEROBOT_PY) -m real_robot.lerobot_policy $(MODEL_FLAGS) $(SERVER_FLAGS) --compile reduce-overhead --socket $(POLICY_SOCK)
 
 policy-server-stop:
 	$(LEROBOT_PY) -c "from real_robot.lerobot_policy import PolicyClient; PolicyClient('$(POLICY_SOCK)').call('shutdown')"
@@ -141,6 +171,65 @@ policy:
 # PARK=1: press d when the task is done (or when STEPS run out) to park the arm
 policy-live:
 	$(LEROBOT_PY) -m real_robot.runner $(POLICY_FLAGS) --live $(if $(PARK),--park-when-done)
+
+# pi0.5 with the horizon gage (gage_model/): after each pi0.5 inference it says how many steps of
+# the 50-step chunk to run before the next one (GAGE_MIN..GAGE_MAX); nothing runs in between.
+# Stops when JEV-lite sees the cube placed. Synchronous (no --async/blending).
+GAGE_MODEL ?= gage_model/models/horizon_v2
+GAGE_THR ?= 0.5
+GAGE_MIN ?= 8
+GAGE_MAX ?= 40
+RUN_FLAGS = --backend piper --config $(CONFIG) \
+	$(MODEL_FLAGS) $(POLICY_SRC) --end-pose-state --instruction "$(INSTR)" \
+	--max-steps $(STEPS) --speed $(SPEED) --smooth-hz $(SMOOTH) \
+	$(if $(SPEED_PCT),--speed-percent $(SPEED_PCT)) $(if $(GRIP_EFFORT),--grip-effort $(GRIP_EFFORT))
+GAGE_FLAGS = --horizon-model $(GAGE_MODEL) --threshold $(GAGE_THR) --min-steps $(GAGE_MIN) \
+	--max-steps-per-chunk $(GAGE_MAX) $(RUN_FLAGS)
+
+gage:
+	$(LEROBOT_PY) -m gage_model.run $(GAGE_FLAGS)
+
+gage-live:
+	$(LEROBOT_PY) -m gage_model.run $(GAGE_FLAGS) --live $(if $(PARK),--park-when-done)
+
+# v1 yes/no gage: every GAGE_V1_EVERY steps it asks "will the arm finish the task with what's left
+# of this chunk?"; no -> re-run pi0.5 (fresh noise, up to GAGE_V1_TRIES samples).
+# CORRECT=1: on a no while approaching, step <= 1 cm toward where JEV-lite's grasp-offset
+# model (outputs/jevlite/offset_ens5) puts the grasp while pi0.5 resamples.
+GAGE_V1_MODEL ?= gage_model/models/gage_v1
+GAGE_V1_EVERY ?= 8
+GAGE_V1_THR ?= 0.15
+GAGE_V1_TRIES ?= 4
+GAGE_V1_FLAGS = --gage-model $(GAGE_V1_MODEL) --check-every $(GAGE_V1_EVERY) --threshold $(GAGE_V1_THR) \
+	--max-tries $(GAGE_V1_TRIES) $(if $(CORRECT),--correct) $(RUN_FLAGS)
+
+gage-v1:
+	$(LEROBOT_PY) -m gage_model.v1.run $(GAGE_V1_FLAGS)
+
+gage-v1-live:
+	$(LEROBOT_PY) -m gage_model.v1.run $(GAGE_V1_FLAGS) --live $(if $(PARK),--park-when-done)
+
+# Pick up only the object described and put it where it says (in the bowl wherever it is, next to /
+# left of / right of / in front of / behind / on / between objects, a side of the table; tasks joined
+# by "then"): hides every other object from the model, which grasps; placing is computed moves
+# (target_select/place.py). Checks itself, retries, parks when done, writes a task report.
+# Free-form requests go through target_select/planner.py (fixed forms first, else a local Qwen2.5-3B):
+# also swap, line up, put back, clear the table, show, hand over, point, push, wave, questions.
+# PLAN=1: only show what is on the table and the plan (the arm isn't touched). NOLLM=1: fixed forms only.
+# make pick WHAT="put the round blue thing next to the cube" [STEPS=900] [TRIES=3]
+#           [GRIP_EFFORT=...] [ANYWHERE=1] [DRY=1]
+# d parks the arm; everything printed is also saved to real_robot_logs/pick_<time>.log
+pick:
+	@test -n "$(WHAT)" || (echo 'make pick WHAT="pick up the round blue thing and put it in the bowl"'; exit 2)
+	@mkdir -p real_robot_logs; log=real_robot_logs/pick_$$(date +%Y%m%d-%H%M%S).log; echo "log: $$log"; \
+	$(LEROBOT_PY) -u -m target_select.focus_run "$(WHAT)" \
+	  $(if $(filter command line,$(origin STEPS)),--steps $(STEPS)) $(if $(TRIES),--tries $(TRIES)) \
+	  $(if $(GRIP_EFFORT),--grip-effort $(GRIP_EFFORT)) $(if $(ANYWHERE),--anywhere) $(if $(DRY),--dry) \
+	  $(if $(PLAN),--plan-only) $(if $(NOLLM),--no-llm) 2>&1 | tee $$log
+
+# Tables of every make pick task for the report -> real_robot_logs/tasks/summary.md [SINCE=2026-11-11]
+pick-summary:
+	$(LEROBOT_PY) -m target_select.task_summary $(if $(SINCE),--since $(SINCE))
 
 # Checkpoints vs the recorded actions of a converted dataset; no robot (real_robot/offline_eval.py)
 OFFLINE_OUT ?= outputs/offline_eval
@@ -180,9 +269,10 @@ record-check:
 	$(LEROBOT_PY) -m real_robot.record_check $(if $(SKIP_LEADER),--skip-leader)
 
 EPISODES ?= 0
+RECORD_FLAGS ?=
 record:
 	@test -n "$(DIR)" || (echo "make record DIR=demos/<name> INSTR=\"<instruction>\""; exit 2)
-	$(LEROBOT_PY) -m real_robot.teleop --record $(DIR) --task "$(INSTR)" --episodes $(EPISODES)
+	$(LEROBOT_PY) -m real_robot.teleop --record $(DIR) --task "$(INSTR)" --episodes $(EPISODES) $(RECORD_FLAGS)
 
 # Merge recorded datasets (e.g. batches of a long session) into one (real_robot/merge_datasets.py)
 merge:

@@ -44,3 +44,15 @@ Log/
 
 # Recorded demo datasets (large; keep out of git)
 demos/
+
+# Sabrina's model weights (hard links into outputs/)
+sabrinas_model/model/
+
+# general model weights (hard links into outputs/)
+general_model/model/
+.pyoverlay/
+
+# This computer only (NEW_MACHINE.md)
+rig.env
+real_robot/configs/local.json
+.venv-lerobot/

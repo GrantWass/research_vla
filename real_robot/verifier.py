@@ -88,9 +88,9 @@ class Head:
         return torch.cat([c, st[:, None].expand(-1, c.shape[1], -1)], -1)
 
 
-def build(in_img):
+def build(in_img, hidden: int = 512):
     import torch
-    h = Head(in_img, torch)
+    h = Head(in_img, torch, hidden)
     return h
 
 
@@ -144,7 +144,7 @@ def train(a):
 def load(model_dir, dev="cuda"):
     import torch
     cfg = json.load(open(os.path.join(model_dir, "config.json")))
-    h = build(cfg["in_img"])
+    h = build(cfg["in_img"], cfg.get("hidden", 512))
     h.mods.load_state_dict(torch.load(os.path.join(model_dir, "head.pt"), map_location="cpu"))
     h.mods.to(dev).eval()
     return h
@@ -235,39 +235,91 @@ def evaluate(a):
         json.dump(rep, open(a.out, "w"), indent=1)
 
 
-def train_on_samples(a):
-    """v3: candidates are the policy's own samples (+ the demo chunk and hold-still), target softmax(-d/tau)."""
-    import torch
-    from lerobot.datasets.lerobot_dataset import LeRobotDataset
+def frame_feats(items, dataset: str, cache: str = "") -> np.ndarray:
+    """DINOv2-small grid-4 features (wrist, base) per frame. Every model samples the same dataset frames, so the
+    features are cached on disk by dataset index (--feat-cache) and computed once."""
+    have = {}
+    if cache and os.path.exists(cache):
+        z = np.load(cache)
+        have = dict(zip(z["idx"].tolist(), z["X"]))
+    miss = [i for i in dict.fromkeys(it["idx"] for it in items) if i not in have]
+    if miss:
+        from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
-    from .jevlite import Encoder
-    z = np.load(a.samples, allow_pickle=True)
-    meta = json.loads(str(z["meta"])); Cs, demo, state = z["cands"], z["demo"], z["state"]
-    Fn = Cs.shape[0]
+        from .jevlite import Encoder
+        ds = LeRobotDataset(repo_id=os.path.basename(dataset), root=dataset)
+        enc = Encoder("dinos", grid=4)
+        for i in miss:
+            x = ds[i]
+            im = {c: (x[f"observation.images.{c}"].permute(1, 2, 0).numpy() * 255).astype(np.uint8) for c in ("wrist", "base")}
+            have[i] = np.concatenate([enc([im["wrist"]]).reshape(-1), enc([im["base"]]).reshape(-1)]).astype(np.float32)
+        if cache:
+            k = sorted(have)
+            np.savez(cache + ".tmp.npz", idx=np.array(k), X=np.stack([have[i] for i in k]))
+            os.replace(cache + ".tmp.npz", cache)
+    return np.stack([have[it["idx"]] for it in items]).astype(np.float32)
+
+
+def train_on_samples(a):
+    """v3: candidates are the policy's own samples (+ the demo chunk and hold-still), target softmax(-d/tau).
+
+    2026-11-19: whole training episodes are held out (--val-frac, fixed by --seed so every model gets the same
+    split). After each epoch the head scores the held-out episodes' policy samples (the 32 a selector sees at test
+    time; the demo and hold-still are training-only) and the epoch whose pick is closest to the demo is kept;
+    training stops --patience epochs after the last improvement. With --init the pre-training score is the
+    initial head's, so the kept head is never worse than it on the held-out episodes."""
+    import torch
+
+    zs = [np.load(p, allow_pickle=True) for p in a.samples.split(",")]
+    metas = [json.loads(str(z["meta"])) for z in zs]
+    items = [it for m in metas for it in m["items"]]
+    Cs, demo, state = (np.concatenate([z[k] for z in zs]) for k in ("cands", "demo", "state"))
+    Fn, N = Cs.shape[0], Cs.shape[3]
     flat = Cs.reshape(Fn, -1, Cs.shape[-2], 7)[:, :, :K]
     hold = np.repeat(state[:, None, :7], K, 1)[:, None]
     cands = np.concatenate([demo[:, None, :K], hold, flat], 1)
     D = dist(cands, demo[:, None])
-    ds = LeRobotDataset(repo_id=os.path.basename(a.dataset), root=a.dataset)
-    enc = Encoder("dinos", grid=4)
-    X = []
-    for it in meta["items"]:
-        x = ds[it["idx"]]
-        im = {c: (x[f"observation.images.{c}"].permute(1, 2, 0).numpy() * 255).astype(np.uint8) for c in ("wrist", "base")}
-        X.append(np.concatenate([enc([im["wrist"]]).reshape(-1), enc([im["base"]]).reshape(-1)]))
-    X = np.stack(X).astype(np.float32)
+    X = frame_feats(items, a.dataset, a.feat_cache)
     CF = chunk_feat(cands, state[:, None].repeat(cands.shape[1], 1)).astype(np.float32)
+
+    ep_of = np.array([it["episode"] for it in items])
+    eps = np.unique(ep_of)
+    val_eps = np.sort(np.random.default_rng(a.seed).permutation(eps)[:round(a.val_frac * len(eps))])
+    is_val = np.isin(ep_of, val_eps)
+    tr, va = np.flatnonzero(~is_val), np.flatnonzero(is_val)
+    Dv = D[va, 2:]  # policy samples only
+    s1 = metas[0]["scales"].index(1.0) * N  # single = first sample at scale 1, as in select_eval
+    med = [Dv[i, dist(c[:, None], c[None]).mean(1).argmin()] for i, c in enumerate(cands[va, 2:])] if len(va) else []
+    base = {"single": float(Dv[:, s1].mean()), "random": float(Dv.mean()), "oracle": float(Dv.min(1).mean()),
+            "medoid": float(np.mean(med))} if len(va) else {}
+    print(f"{Fn} frames, {len(eps)} episodes; val {len(val_eps)} episodes / {len(va)} frames; val baselines "
+          + " ".join(f"{k} {v:.4f}" for k, v in base.items()), flush=True)
+
     dev = "cuda"
-    h = build(X.shape[1])
+    h = build(X.shape[1], a.hidden)
     if a.init:
         h.mods.load_state_dict(torch.load(os.path.join(a.init, "head.pt"), map_location="cpu"))
     h.mods.to(dev)
-    opt = torch.optim.AdamW(h.mods.parameters(), lr=a.lr, weight_decay=1e-2)
+    opt = torch.optim.AdamW(h.mods.parameters(), lr=a.lr, weight_decay=a.wd)
     Xt, St, Ct, Dt = (torch.tensor(v, device=dev) for v in (X, state.astype(np.float32), CF, D.astype(np.float32)))
+    trt, vat = torch.tensor(tr, device=dev), torch.tensor(va, device=dev)
     M = Ct.shape[1]
+
+    def val_pick():
+        h.mods.eval()
+        with torch.no_grad():
+            s = torch.cat([h(Xt[j], St[j], Ct[j][:, 2:]) for j in torch.split(vat, 256)]).cpu().numpy()
+        h.mods.train()
+        return float(Dv[np.arange(len(va)), s.argmax(1)].mean())
+
+    snap = lambda: {k: t.detach().clone() for k, t in h.mods.state_dict().items()}  # noqa: E731
+    curve = [val_pick()] if len(va) else []
+    best = (curve[0] if curve else float("inf"), -1, snap())
+    if curve:
+        print(f"epoch -1 val {curve[0]:.4f}", flush=True)
     for ep in range(a.epochs):
-        perm = torch.randperm(Fn, device=dev); tot = 0
-        for b in range(0, Fn, 32):
+        perm = trt[torch.randperm(len(tr), device=dev)]; tot = 0
+        for b in range(0, len(tr), 32):
             j = perm[b:b + 32]
             sub = torch.randperm(M - 2, device=dev)[:62] + 2  # demo, hold + 62 random samples
             cols = torch.cat([torch.tensor([0, 1], device=dev), sub])
@@ -275,12 +327,28 @@ def train_on_samples(a):
             tgt = torch.softmax(-Dt[j][:, cols] / a.tau, -1)
             loss = -(tgt * torch.log_softmax(s, -1)).sum(-1).mean()
             opt.zero_grad(); loss.backward(); opt.step(); tot += loss.item() * len(j)
-        if ep % 10 == 9:
-            print(f"epoch {ep} loss {tot / Fn:.4f}", flush=True)
+        if not len(va):
+            if ep % 10 == 9:
+                print(f"epoch {ep} loss {tot / len(tr):.4f}", flush=True)
+            best = (best[0], ep, None)
+            continue
+        v = val_pick(); curve.append(v)
+        print(f"epoch {ep} loss {tot / len(tr):.4f} val {v:.4f}", flush=True)
+        if v < best[0]:
+            best = (v, ep, snap())
+        elif ep - best[1] >= a.patience:
+            break
+    if best[2] is not None:
+        h.mods.load_state_dict(best[2])
+    print(f"kept epoch {best[1]} val {best[0]:.4f}", flush=True)
     os.makedirs(a.out, exist_ok=True)
     torch.save(h.mods.state_dict(), os.path.join(a.out, "head.pt"))
-    json.dump({"in_img": int(X.shape[1]), "tau": a.tau, "K": K, "stride": STRIDE, "from_samples": a.samples},
-              open(os.path.join(a.out, "config.json"), "w"))
+    json.dump({"in_img": int(X.shape[1]), "hidden": a.hidden, "tau": a.tau, "K": K, "stride": STRIDE,
+               "from_samples": a.samples, "init": a.init, "lr": a.lr, "wd": a.wd,
+               "val_episodes": val_eps.tolist(), "val_frames": int(len(va)), "train_frames": int(len(tr)),
+               "val_baselines": base, "val_curve": curve, "kept_epoch": best[1],
+               "kept_val": best[0] if len(va) else None},
+              open(os.path.join(a.out, "config.json"), "w"), indent=1)
 
 
 def main(argv=None) -> int:
@@ -292,10 +360,17 @@ def main(argv=None) -> int:
     t.add_argument("--tau", type=float, default=0.02)
     t.add_argument("--oversample", type=int, default=4, help="extra copies of approach/grasp frames")
     t3 = sub.add_parser("train-samples")
-    t3.add_argument("--samples", required=True); t3.add_argument("--dataset", required=True)
+    t3.add_argument("--samples", required=True, help="one or more sample files, comma-separated")
+    t3.add_argument("--dataset", required=True)
     t3.add_argument("--out", required=True); t3.add_argument("--epochs", type=int, default=60)
     t3.add_argument("--tau", type=float, default=0.02); t3.add_argument("--lr", type=float, default=3e-4)
     t3.add_argument("--init", default="")
+    t3.add_argument("--val-frac", type=float, default=0.0, help="share of episodes held out for early stopping")
+    t3.add_argument("--patience", type=int, default=10)
+    t3.add_argument("--seed", type=int, default=0, help="fixes the validation episodes")
+    t3.add_argument("--hidden", type=int, default=512)
+    t3.add_argument("--wd", type=float, default=1e-2)
+    t3.add_argument("--feat-cache", default="", help="npz of DINOv2 frame features by dataset index")
     e = sub.add_parser("eval")
     e.add_argument("--model", required=True); e.add_argument("--samples", required=True)
     e.add_argument("--dataset", required=True); e.add_argument("--out", default="")

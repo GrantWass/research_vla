@@ -56,7 +56,10 @@ class LerobotPolicy:
     def __init__(self, path: str, camera_map: dict[str, str], extra_state=None,
                  device: str = "cuda", robot_type: str = "piper_follower",
                  base_offset: float = 0.0, compile_mode: str | None = None,
-                 num_steps: int | None = None, noise_seed: int | None = None, best_of: int = 1):
+                 num_steps: int | None = None, noise_seed: int | None = None, best_of: int = 1,
+                 verifier: str | None = None, noise_scales: tuple = (1.0,),
+                 quant: str = "none", adapter: str | None = None, pick: str = "medoid",
+                 keep_layers: str | None = None):
         import torch
         from lerobot.configs.policies import PreTrainedConfig
         from lerobot.policies.factory import get_policy_class, make_pre_post_processors
@@ -74,6 +77,21 @@ class LerobotPolicy:
             cfg.num_inference_steps = num_steps
         self.policy = get_policy_class(cfg.type).from_pretrained(path, config=cfg)
         self.policy.to(device).eval()
+        # simulated weight quantization of the backbone, then LoRA adapters left unmerged on it
+        # (QLoRA as trained by real_robot/qlora_train.py); before the first call, so compile sees it
+        from .pi05_samples import drop_layers, quantize_backbone
+
+        dropped = drop_layers(self.policy.model, keep_layers)  # fewer-layer pi0.5 (both towers)
+        self.quant = quantize_backbone(self.policy.model, quant)
+        self.quant.update(dropped)
+        if adapter:
+            from peft import PeftModel
+
+            pm = PeftModel.from_pretrained(self.policy, adapter).eval()
+            if os.environ.get("MERGE_ADAPTER") == "1" and quant == "none":  # fold LoRA into bf16 weights (speed)
+                pm.merge_and_unload()
+                self.quant["adapter_merged"] = True
+            self.quant["adapter"] = adapter
         self.pre, self.post = make_pre_post_processors(cfg, pretrained_path=path)
         self.relative = relative_joints(self.pre)
         self.torch = torch
@@ -84,8 +102,22 @@ class LerobotPolicy:
         self.base_offset = float(base_offset)
         self.noise_seed = noise_seed
         self.best_of = int(best_of)
+        # best_of samples cycle through noise_scales; verifier (real_robot/verifier.py model dir)
+        # picks the chunk instead of the medoid
+        self.noise_scales = np.resize(np.asarray(noise_scales, np.float32), self.best_of)
+        self.verifier = None
+        if verifier:
+            from .jevlite import Encoder
+            from .verifier import load
+            self.verifier, self.enc = load(verifier, device), Encoder("dinos", grid=4)
+        self.pick = "verifier" if self.verifier is not None else pick  # medoid | random | verifier
         self.last_pick: dict | None = None
         self.state_dim = cfg.input_features["observation.state"].shape[0]
+        # SmolVLA fine-tunes keep smolvla_base's 6-D state in config.json; the normalizer has the real size
+        for step in getattr(self.pre, "steps", []):
+            st = (getattr(step, "stats", None) or {}).get("observation.state", {}).get("mean")
+            if st is not None:
+                self.state_dim = int(st.shape[-1])
         missing = {f"observation.images.{v}" for v in camera_map.values()} - set(cfg.input_features)
         if missing:
             raise ValueError(f"policy has no inputs {sorted(missing)}; "
@@ -123,8 +155,9 @@ class LerobotPolicy:
             self.obs = kw["obs"]
             return None
         if func_name == "get_action":
-            if self.noise_seed is not None:
-                self.torch.manual_seed(self.noise_seed)
+            seed = self.obs.get("noise_seed", self.noise_seed)  # per-call: gage_model resamples
+            if seed is not None:
+                self.torch.manual_seed(seed)
             if self.best_of > 1:
                 out = self._best_of()
                 out[:, 0] -= self.base_offset
@@ -154,15 +187,49 @@ class LerobotPolicy:
             if getattr(self, "_graph", None) is None:
                 self._graph = GraphDenoiser(self.policy.model, *args, n=n, num_steps=cfg.num_inference_steps)
             noise = torch.randn((n, cfg.chunk_size, cfg.max_action_dim), device=self.device)
+            noise *= torch.as_tensor(self.noise_scales, device=self.device)[:, None, None]
             a = self._graph(*args, noise)[:, :, :cfg.output_features["action"].shape[0]]
             chunks = self.post(a)
         C = np.stack([self.absolute(c, self.state) for c in chunks.float().cpu().numpy()])
+        if self.verifier is not None:
+            return C[self._verify(C)]
+        if self.pick == "random":  # ablation: sampling without judgement
+            k = int(np.random.randint(len(C)))
+            self.last_pick = {"index": k, "scale": float(self.noise_scales[k]), "pick": "random"}
+            self._log_pick()
+            return C[k]
         w = np.ones(C.shape[-1]); w[6:] = 0.3  # joints, then gripper
         h = C[:, :15] * w
         D = np.sqrt(((h[:, None] - h[None]) ** 2).mean((-1, -2))).mean(1)
         k = int(D.argmin())
         self.last_pick = {"index": k, "spread": float(D.mean())}
         return C[k]
+
+    def _verify(self, C: np.ndarray) -> int:
+        """Index of the chunk the verifier scores highest (camera features + first 0.5 s)."""
+        from .verifier import chunk_feat
+
+        torch = self.torch
+        ours = {v: k for k, v in self.camera_map.items()}
+        x = np.concatenate([self.enc([self.obs["images"][ours[c]]]).reshape(-1) for c in ("wrist", "base")])
+        cf = chunk_feat(C, self.state[None].repeat(len(C), 0)).astype(np.float32)
+        t = lambda a: torch.tensor(a[None], dtype=torch.float32, device=self.device)
+        with torch.no_grad():
+            sc = self.verifier(t(x), t(self.state.astype(np.float32)), t(cf))[0].float().cpu().numpy()
+        k = int(sc.argmax())
+        p = np.exp(sc - sc.max()); p /= p.sum()
+        self.last_pick = {"index": k, "scale": float(self.noise_scales[k]), "p_best": float(p[k]),
+                          "grip_end": float(C[k, 14, 6]), "grip_now": float(self.state[6]),
+                          "grip_end_all": [round(float(g), 4) for g in C[:, 14, 6]]}
+        self._log_pick()
+        return k
+
+    def _log_pick(self) -> None:
+        if getattr(self, "pick_log", None):
+            import json
+            import time
+            with open(self.pick_log, "a") as f:
+                f.write(json.dumps({"t": time.time(), **self.last_pick}) + "\n")
 
     def absolute(self, chunk: np.ndarray, state: np.ndarray) -> np.ndarray:
         """Postprocessed chunk -> joint angles, given the state the policy saw."""
@@ -307,7 +374,8 @@ def _handle(conn, policy, info) -> bool:
 
 def _info(policy_kwargs) -> dict:
     return {k: policy_kwargs.get(k) for k in
-            ("path", "camera_map", "base_offset", "compile_mode", "num_steps", "noise_seed", "best_of")}
+            ("path", "camera_map", "base_offset", "compile_mode", "num_steps", "noise_seed", "best_of",
+             "verifier", "noise_scales", "quant", "adapter", "pick", "keep_layers")}
 
 
 def _serve_child(conn, policy_kwargs) -> None:
@@ -349,8 +417,10 @@ def serve(address: str = DEFAULT_SOCKET, log=print, **policy_kwargs) -> None:
     from multiprocessing.connection import Listener
 
     t0 = time.perf_counter()
+    pick_log = policy_kwargs.pop("pick_log", None)
     policy = LerobotPolicy(**policy_kwargs)
-    log(f"loaded {policy_kwargs['path']} in {time.perf_counter() - t0:.0f} s")
+    policy.pick_log = pick_log
+    log(f"loaded {policy_kwargs['path']} in {time.perf_counter() - t0:.0f} s ({policy.quant})")
     warm_up(policy, log=log)
     os.makedirs(os.path.dirname(address), exist_ok=True)
     if os.path.exists(address):
@@ -382,12 +452,25 @@ def main(argv=None) -> int:
     ap.add_argument("--denoise-steps", type=int, default=None)
     ap.add_argument("--noise-seed", type=int, default=None)
     ap.add_argument("--best-of", type=int, default=1, help="sample N chunks per call, run the medoid")
+    ap.add_argument("--verifier", default=None, metavar="DIR",
+                    help="with --best-of: run the chunk this verifier scores highest, not the medoid")
+    ap.add_argument("--pick", default="medoid", choices=["medoid", "random"],
+                    help="with --best-of and no --verifier: which chunk to run")
+    ap.add_argument("--noise-scales", default="1", help="comma list; best-of samples cycle through them")
+    ap.add_argument("--quant", default="none", choices=["none", "int8", "nf4", "fp4", "int4"],
+                    help="simulated weight quantization of the backbone (real_robot/pi05_samples.py)")
+    ap.add_argument("--adapter", default=None, metavar="DIR", help="LoRA adapter applied unmerged after --quant")
+    ap.add_argument("--keep-layers", default=None, help="comma list of Gemma layers kept in both towers (before --quant)")
     ap.add_argument("--socket", default=DEFAULT_SOCKET)
+    ap.add_argument("--pick-log", default=None, help="append each verifier pick as a JSON line")
     args = ap.parse_args(argv)
     serve(args.socket, log=lambda m: print(m, flush=True), path=args.lerobot,
           camera_map=dict(kv.split(":") for kv in args.camera_map.split(",")),
           base_offset=float(np.radians(args.base_offset_deg)), compile_mode=args.compile,
-          num_steps=args.denoise_steps, noise_seed=args.noise_seed, best_of=args.best_of)
+          num_steps=args.denoise_steps, noise_seed=args.noise_seed, best_of=args.best_of,
+          verifier=args.verifier, noise_scales=tuple(float(v) for v in args.noise_scales.split(",")),
+          quant=args.quant, adapter=args.adapter, pick=args.pick, pick_log=args.pick_log,
+          keep_layers=args.keep_layers)
     return 0
 
 

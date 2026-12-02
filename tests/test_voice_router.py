@@ -116,6 +116,17 @@ class TestRouter(unittest.TestCase):
         assert c.calls == [("plan", "clean up the table")]
         assert b.check("x", p, 0, {}, {}, {}, []) == "claude-check"
 
+    def test_unfinished_routed_run_goes_to_claude(self):
+        c = FakeClaude()
+        b = RouterBrain(c, log=lambda *_: None)
+        p = b.plan("grab the duck", {})
+        assert b.check("grab the duck", p, 0, {}, {}, {"status": "timeout"}, []) == "claude-check"
+        assert b.final("grab the duck", {}, {}, []) == "claude-final"  # Claude judged a step: Claude judges the end
+        b.plan("grab the duck", {})  # a new command starts on the no-Claude path again
+        assert b.final("grab the duck", {}, {}, [{"success": True}]).done and c.calls.count(("final",)) == 1
+        v = RouterBrain(None, log=lambda *_: None).check("x", p, 0, {}, {}, {"status": "timeout"}, [])
+        assert not v.success and v.next == "retry"  # no Claude: retry (the agent caps it at --retries)
+
 
     def test_router_check_flag_and_replan_and_no_fallback(self):
         c = FakeClaude()

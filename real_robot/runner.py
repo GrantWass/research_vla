@@ -145,7 +145,6 @@ def run(robot: RobotBackend, policy, cfg: RobotConfig, *, instruction: str,
         live: bool, speed: float = 1.0, max_steps: int = 500,
         execute_steps: int | None = None, log_dir: str | None = None,
         async_infer: bool = False, blend_steps: int = 0, ensemble_steps: int = 0,
-        blend_from: str = "last",
         smooth_hz: float = 0.0, stream_hz: float = 100.0, observer=None,
         stop_event=None) -> dict:
     """One episode. Always leaves the robot holding position.
@@ -156,7 +155,7 @@ def run(robot: RobotBackend, policy, cfg: RobotConfig, *, instruction: str,
 
     async_infer: compute the next chunk in a background thread while the
     current one executes (see _async_loop), instead of pausing for each.
-    blend_steps, blend_from, ensemble_steps (async only): smooth between chunks.
+    blend_steps, ensemble_steps (async only): smooth between chunks.
     smooth_hz > 0: stream commands at stream_hz through a critically damped
     filter with this cutoff (real_robot/smoothing.py) instead of sending one
     per step. Dry-run streams too, into the log only.
@@ -236,7 +235,7 @@ def run(robot: RobotBackend, policy, cfg: RobotConfig, *, instruction: str,
         if async_infer:
             _async_loop(observe, infer, act, lambda: step, max_steps, execute_steps,
                         period, extra, bump_chunk=lambda: _bump(), blend_steps=blend_steps,
-                        ensemble_steps=ensemble_steps, blend_from=blend_from)
+                        ensemble_steps=ensemble_steps)
         else:
             while step < max_steps:
                 chunk = infer(observe())
@@ -269,6 +268,9 @@ def run(robot: RobotBackend, policy, cfg: RobotConfig, *, instruction: str,
         "instruction": instruction, "speed": speed,
         "infer_ms_median": float(np.median(infer_ms)) if infer_ms else None,
         "infer_ms_max": float(np.max(infer_ms)) if infer_ms else None,
+        "infer_ms_mean": float(np.mean(infer_ms)) if infer_ms else None,
+        "infer_ms_p95": float(np.percentile(infer_ms, 95)) if infer_ms else None,
+        "inferences": len(infer_ms),
         "async": async_infer, **extra,
         "smooth_hz": smooth_hz, "streamed_commands": len(stream_log),
         "safety": asdict(safety.stats),
@@ -287,8 +289,7 @@ def run(robot: RobotBackend, policy, cfg: RobotConfig, *, instruction: str,
 
 
 def _async_loop(observe, infer, act, get_step, max_steps, execute_steps, period,
-                extra, bump_chunk, blend_steps: int = 0, ensemble_steps: int = 0,
-                blend_from: str = "last") -> None:
+                extra, bump_chunk, blend_steps: int = 0, ensemble_steps: int = 0) -> None:
     """Execute chunks at `period` while the next is inferred in a thread.
 
     Inference for the next chunk starts when the steps left before
@@ -306,13 +307,6 @@ def _async_loop(observe, infer, act, get_step, max_steps, execute_steps, period,
     chunk. Relative to the last action sent, so it stays continuous when the
     next switch comes before the blend ends (frequent replanning).
 
-    blend_from="plan": start the blend where the arm was heading (the last
-    action plus its last step) and shrink the gap to 0 over blend_steps.
-    From the last action ("last"), the switch step made no progress: each new
-    chunk starts ~1 step behind the arm's command (it is anchored on the
-    lagging measured joints), so the target paused every replan (~6 Hz, live
-    runs 2026-11-05) and the arm shook slightly as it moved.
-
     ensemble_steps: each step, average what every chunk observed within the
     last ensemble_steps steps says for that step (temporal ensembling, as in
     ACT), instead of following only the newest. One chunk's quirk then moves
@@ -327,7 +321,7 @@ def _async_loop(observe, infer, act, get_step, max_steps, execute_steps, period,
         chunk, chunk_step = infer(observe()), get_step()
         lat_steps = (time.perf_counter() - t0) / period
         n_exec = len(chunk) if execute_steps is None else min(execute_steps, len(chunk))
-        pending = last = prev = offset = switch_step = None
+        pending = last = offset = switch_step = None
         history = [(chunk, chunk_step)]  # chunks for ensembling, oldest first
         extra.update(skipped_actions=0, starved_steps=0)
         next_tick = time.perf_counter()
@@ -358,18 +352,12 @@ def _async_loop(observe, infer, act, get_step, max_steps, execute_steps, period,
                 a = np.mean([c[s_now - cs] for c, cs in history], axis=0)
             if blend_steps > 0 and last is not None and switch_step is not None:
                 k = get_step() - switch_step
-                if blend_from == "plan":
-                    if k == 0:
-                        offset = (last if prev is None else 2 * last - prev) - a
-                    if k < blend_steps:
-                        a = a + offset * (1 - k / blend_steps)
-                else:
-                    if k == 0:
-                        offset = last - a
-                    if k < blend_steps:
-                        a = a + offset * (1 - (k + 1) / (blend_steps + 1))
+                if k == 0:
+                    offset = last - a
+                if k < blend_steps:
+                    a = a + offset * (1 - (k + 1) / (blend_steps + 1))
             act(a)
-            prev, last = last, a
+            last = a
             next_tick += period
             time.sleep(max(0.0, next_tick - time.perf_counter()))
     finally:
@@ -401,6 +389,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--speed-percent", type=int, default=None,
                     help="override the arm firmware's speed cap (config: "
                          "arm_speed_percent, 30); at 30 the arm lags fast policies")
+    ap.add_argument("--grip-effort", type=int, default=None,
+                    help="gripper force limit 0-5000 (config default 1000); lower squeezes soft objects less")
     ap.add_argument("--max-steps", type=int, default=500)
     ap.add_argument("--execute-steps", type=int, default=None,
                     help="steps of each chunk to run before re-planning (default: all)")
@@ -416,9 +406,6 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--blend-steps", type=int, default=0,
                     help="--async: crossfade from the old chunk to the new one over "
                          "this many steps instead of jumping (try 8)")
-    ap.add_argument("--blend-from", choices=["last", "plan"], default="last",
-                    help="--blend-steps: start from the last action sent, or from where it was "
-                         "heading (plan: no pause at each replan)")
     ap.add_argument("--compile", default=None, metavar="MODE",
                     help="--lerobot: torch.compile mode, e.g. max-autotune (default: eager)")
     ap.add_argument("--policy-server", nargs="?", const="default", metavar="SOCKET",
@@ -445,6 +432,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--park-when-done", action="store_true",
                     help="--live: press d when the task is done to stop the policy and park the "
                          "arm (as `make park`); it also parks when --max-steps runs out")
+    ap.add_argument("--home-when-done", action="store_true",
+                    help="as --park-when-done, but fold home and keep the motors on (between tasks)")
     return ap
 
 
@@ -481,7 +470,20 @@ def make_policy(args, robot: RobotBackend, cfg: RobotConfig):
     return policy
 
 
-def main(argv=None) -> int:
+class AnyStop:
+    """Stop when any of these is set (the done key, a policy wrapper)."""
+
+    def __init__(self, *events):
+        self.events = [e for e in events if e is not None]
+
+    def is_set(self) -> bool:
+        return any(e.is_set() for e in self.events)
+
+
+def main(argv=None, wrap_policy=None) -> int:
+    """wrap_policy(policy, args, cfg) -> (policy, stop_event or None): put a layer
+    between the runner and the policy (gage_model/run.py). Its stop_event ends the
+    episode as done; a policy .report() lands in the summary as "wrapper"."""
     ap = build_parser()
     args = ap.parse_args(argv)
 
@@ -493,11 +495,17 @@ def main(argv=None) -> int:
             ap.error(f"--{name.replace('_', '-')} needs --async and must be >= 0")
     if args.speed_percent is not None and not 1 <= args.speed_percent <= 100:
         ap.error("--speed-percent must be in [1, 100]")
-    if args.park_when_done and not args.live:
-        ap.error("--park-when-done needs --live")
+    if (args.park_when_done or args.home_when_done) and not args.live:
+        ap.error("--park-when-done / --home-when-done need --live")
+    if args.park_when_done and args.home_when_done:
+        ap.error("--park-when-done or --home-when-done, not both")
     cfg = load_config(args.config)
     if args.speed_percent is not None:
         cfg.arm_speed_percent = args.speed_percent
+    if args.grip_effort is not None:
+        if not 0 <= args.grip_effort <= 5000:
+            ap.error("--grip-effort must be in [0, 5000]")
+        cfg.gripper_effort = args.grip_effort
     robot = make_backend(args.backend, cfg)
     robot.connect()
     try:
@@ -517,31 +525,43 @@ def main(argv=None) -> int:
         log_dir = args.log_dir or os.path.join(
             "real_robot_logs", time.strftime("%Y%m%d-%H%M%S") + ("-live" if args.live else "-dry"))
         policy = make_policy(args, robot, cfg)
+        wrap_stop = None
+        if wrap_policy is not None:
+            policy, wrap_stop = wrap_policy(policy, args, cfg)
         done = None
-        if args.park_when_done:
+        if args.park_when_done or args.home_when_done:
             from .keys import KeyReader
 
             done = DoneKey(KeyReader())
-            print("press d when the task is done: the policy stops and the arm parks")
+            print("press d when the task is done: the policy stops and the arm "
+                  + ("parks" if args.park_when_done else "folds home"))
         try:
             summary = run(robot, policy, cfg, instruction=args.instruction,
                           live=args.live, speed=args.speed, max_steps=args.max_steps,
                           execute_steps=args.execute_steps, log_dir=log_dir,
                           async_infer=args.async_infer, blend_steps=args.blend_steps,
-                          blend_from=args.blend_from,
                           ensemble_steps=args.ensemble_steps,
                           smooth_hz=args.smooth_hz, stream_hz=args.stream_hz,
-                          stop_event=done)
+                          stop_event=AnyStop(done, wrap_stop) if wrap_stop is not None else done)
         finally:
             policy.close()
             if done is not None:
                 done.reader.close()
         if done is not None and done.done:
             summary["status"] = "done"
+        if wrap_stop is not None and wrap_stop.is_set() and summary["status"] == "monitor_stop":
+            summary["status"] = "done"
+        if hasattr(policy, "report"):
+            summary["wrapper"] = policy.report()
+            with open(os.path.join(log_dir, "summary.json"), "w") as f:
+                json.dump(summary, f, indent=2)
         print(json.dumps(summary, indent=2))
         print(f"logs: {log_dir}")
         if done is not None:
-            if summary["status"] in ("ok", "done"):
+            if summary["status"] in ("ok", "done") and args.home_when_done:
+                print("folding home (motors stay on)")
+                robot.home()
+            elif summary["status"] in ("ok", "done"):
                 print("parking: fold, face the table, damped stop, motors off")
                 robot.park()
             else:  # aborted or interrupted: leave it holding where it stopped

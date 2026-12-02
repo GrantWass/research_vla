@@ -1,0 +1,698 @@
+[
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "1",
+  "prompt": "put the duck in the bowl",
+  "reach": 29.17965023803711,
+  "spread": 1.060708999633789
+ },
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "2",
+  "prompt": "put the duck in the bowl",
+  "reach": 31.256502220153806,
+  "spread": 1.167612910270691
+ },
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "3",
+  "prompt": "pick up the orange",
+  "reach": 8.032432844161988,
+  "spread": 0.8591504096984863
+ },
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "4",
+  "prompt": "pick up the orange",
+  "reach": 7.242476279258727,
+  "spread": 0.7992939949035645
+ },
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "5",
+  "prompt": "push the rubik's cube left",
+  "reach": 49.3458198852539,
+  "spread": 1.6352179050445557
+ },
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "6",
+  "prompt": "push the rubik's cube left",
+  "reach": 51.47414064025879,
+  "spread": 1.592881441116333
+ },
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "13",
+  "prompt": "push the rubik's cube left",
+  "reach": 51.52836717987061,
+  "spread": 1.6675869226455688
+ },
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "7",
+  "prompt": "put the orange in the bowl",
+  "reach": 20.3465482711792,
+  "spread": 1.351312279701233
+ },
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "8",
+  "prompt": "put the orange in the bowl",
+  "reach": 18.92269448852539,
+  "spread": 1.3418700695037842
+ },
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "9",
+  "prompt": "pick up the needoh",
+  "reach": 14.736548118591308,
+  "spread": 0.6610774397850037
+ },
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "10",
+  "prompt": "pick up the needoh",
+  "reach": 12.832165496826171,
+  "spread": 0.68085116147995
+ },
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "11",
+  "prompt": "take the duck out of the bowl",
+  "reach": 20.50196552658081,
+  "spread": 0.716545581817627
+ },
+ {
+  "model": "run1",
+  "sess": "11-24",
+  "id": "12",
+  "prompt": "take the duck out of the bowl",
+  "reach": 22.317276081085204,
+  "spread": 0.7842270135879517
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "1",
+  "prompt": "put the duck in the bowl",
+  "reach": 18.108270626068116,
+  "spread": 1.3990710973739624
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "2",
+  "prompt": "put the duck in the bowl",
+  "reach": 15.607098726272582,
+  "spread": 1.3799407482147217
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "3",
+  "prompt": "pick up the yellow duck",
+  "reach": 3.0152428236007704,
+  "spread": 0.4391331076622009
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "4",
+  "prompt": "pick up the yellow duck",
+  "reach": 3.016524609565735,
+  "spread": 0.4489023983478546
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "5",
+  "prompt": "take the orange out of the bowl",
+  "reach": 29.28082727432251,
+  "spread": 0.9098569750785828
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "6",
+  "prompt": "take the orange out of the bowl",
+  "reach": 29.30054405975342,
+  "spread": 0.9115728735923767
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "7",
+  "prompt": "push the rubik's cube left",
+  "reach": 41.87998418426514,
+  "spread": 1.468536615371704
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "8",
+  "prompt": "push the rubik's cube left",
+  "reach": 41.59609310913086,
+  "spread": 1.4871611595153809
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "9",
+  "prompt": "push the rubik's cube right",
+  "reach": 38.84578133392334,
+  "spread": 1.2254825830459595
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "10",
+  "prompt": "push the rubik's cube right",
+  "reach": 40.00870964050293,
+  "spread": 1.283339023590088
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "11",
+  "prompt": "push the duck left",
+  "reach": 45.56485129547119,
+  "spread": 1.5381882190704346
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "12",
+  "prompt": "push the duck left",
+  "reach": 45.20990277862549,
+  "spread": 1.5126562118530273
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "13",
+  "prompt": "put the duck in the bowl and then put the needoh on top of it",
+  "reach": 24.172575790405276,
+  "spread": 0.9488987326622009
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "14",
+  "prompt": "put the duck in the bowl and then put the needoh on top of it",
+  "reach": 25.856656909942625,
+  "spread": 0.9547265768051147
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "15",
+  "prompt": "put the orange in the bowl",
+  "reach": 18.51541283416748,
+  "spread": 1.1996119022369385
+ },
+ {
+  "model": "run1",
+  "sess": "12-01",
+  "id": "16",
+  "prompt": "put the orange in the bowl",
+  "reach": 17.70230679321289,
+  "spread": 1.3186620473861694
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "1",
+  "prompt": "put the duck in the bowl",
+  "reach": 37.312929084777835,
+  "spread": 1.3641988039016724
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "2",
+  "prompt": "put the duck in the bowl",
+  "reach": 36.18041331481933,
+  "spread": 1.3050445318222046
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "3",
+  "prompt": "pick up the orange",
+  "reach": 1.9255655403137206,
+  "spread": 0.2531898617744446
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "4",
+  "prompt": "pick up the orange",
+  "reach": 1.4892164525985716,
+  "spread": 0.1943155974149704
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "5",
+  "prompt": "push the rubik's cube left",
+  "reach": 41.21090644073486,
+  "spread": 1.7462207078933716
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "6",
+  "prompt": "push the rubik's cube left",
+  "reach": 45.664860244750976,
+  "spread": 1.6760491132736206
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "13",
+  "prompt": "push the rubik's cube left",
+  "reach": 47.52292932891846,
+  "spread": 1.726386308670044
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "7",
+  "prompt": "put the orange in the bowl",
+  "reach": 19.619270515441894,
+  "spread": 1.2451238632202148
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "8",
+  "prompt": "put the orange in the bowl",
+  "reach": 15.302523180007935,
+  "spread": 1.0480384826660156
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "9",
+  "prompt": "pick up the needoh",
+  "reach": 4.083799805641174,
+  "spread": 0.357664555311203
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "10",
+  "prompt": "pick up the needoh",
+  "reach": 3.965386522293091,
+  "spread": 0.3564815819263458
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "11",
+  "prompt": "take the duck out of the bowl",
+  "reach": 17.178827766418458,
+  "spread": 0.7713329195976257
+ },
+ {
+  "model": "run3",
+  "sess": "11-24",
+  "id": "12",
+  "prompt": "take the duck out of the bowl",
+  "reach": 18.68498237991333,
+  "spread": 0.7698907852172852
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "1",
+  "prompt": "put the duck in the bowl",
+  "reach": 19.29306505203247,
+  "spread": 0.9950514435768127
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "2",
+  "prompt": "put the duck in the bowl",
+  "reach": 19.659903434753417,
+  "spread": 1.0356754064559937
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "3",
+  "prompt": "pick up the yellow duck",
+  "reach": 2.085349360466005,
+  "spread": 0.32474300265312195
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "4",
+  "prompt": "pick up the yellow duck",
+  "reach": 2.122097910404206,
+  "spread": 0.3469981551170349
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "5",
+  "prompt": "take the orange out of the bowl",
+  "reach": 22.198153247833254,
+  "spread": 1.099323034286499
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "6",
+  "prompt": "take the orange out of the bowl",
+  "reach": 19.22513631629944,
+  "spread": 1.010398507118225
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "7",
+  "prompt": "push the rubik's cube left",
+  "reach": 40.361786170959476,
+  "spread": 1.556252360343933
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "8",
+  "prompt": "push the rubik's cube left",
+  "reach": 40.15605061340332,
+  "spread": 1.5560516119003296
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "9",
+  "prompt": "push the rubik's cube right",
+  "reach": 39.3685655670166,
+  "spread": 1.500688076019287
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "10",
+  "prompt": "push the rubik's cube right",
+  "reach": 40.16894313812256,
+  "spread": 1.5316718816757202
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "11",
+  "prompt": "push the duck left",
+  "reach": 33.89376879882813,
+  "spread": 1.5890519618988037
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "12",
+  "prompt": "push the duck left",
+  "reach": 34.662413612365725,
+  "spread": 1.8028991222381592
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "13",
+  "prompt": "put the duck in the bowl and then put the needoh on top of it",
+  "reach": 25.844297248840334,
+  "spread": 1.8284088373184204
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "14",
+  "prompt": "put the duck in the bowl and then put the needoh on top of it",
+  "reach": 27.065994144439696,
+  "spread": 1.7465053796768188
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "15",
+  "prompt": "put the orange in the bowl",
+  "reach": 16.120118167877198,
+  "spread": 1.2139153480529785
+ },
+ {
+  "model": "run3",
+  "sess": "12-01",
+  "id": "16",
+  "prompt": "put the orange in the bowl",
+  "reach": 14.180876314163205,
+  "spread": 1.1376644372940063
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "1",
+  "prompt": "put the duck in the bowl",
+  "reach": 36.05173676300049,
+  "spread": 1.619099497795105
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "2",
+  "prompt": "put the duck in the bowl",
+  "reach": 41.729981491088864,
+  "spread": 1.6983658075332642
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "3",
+  "prompt": "pick up the orange",
+  "reach": 2.7690670986175534,
+  "spread": 0.35580387711524963
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "4",
+  "prompt": "pick up the orange",
+  "reach": 2.987487966537474,
+  "spread": 0.32673272490501404
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "5",
+  "prompt": "push the rubik's cube left",
+  "reach": 35.18024485778808,
+  "spread": 1.4280502796173096
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "6",
+  "prompt": "push the rubik's cube left",
+  "reach": 35.943841453552245,
+  "spread": 1.4774562120437622
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "13",
+  "prompt": "push the rubik's cube left",
+  "reach": 37.34230532073975,
+  "spread": 1.4438438415527344
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "7",
+  "prompt": "put the orange in the bowl",
+  "reach": 24.097332191467284,
+  "spread": 1.6672033071517944
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "8",
+  "prompt": "put the orange in the bowl",
+  "reach": 22.036537929534912,
+  "spread": 1.5910680294036865
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "9",
+  "prompt": "pick up the needoh",
+  "reach": 5.6562228727340695,
+  "spread": 0.509976327419281
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "10",
+  "prompt": "pick up the needoh",
+  "reach": 3.8690533127784725,
+  "spread": 0.4493172764778137
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "11",
+  "prompt": "take the duck out of the bowl",
+  "reach": 19.60554027938843,
+  "spread": 0.7432749271392822
+ },
+ {
+  "model": "run4",
+  "sess": "11-24",
+  "id": "12",
+  "prompt": "take the duck out of the bowl",
+  "reach": 21.997398456573485,
+  "spread": 0.8039358258247375
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "1",
+  "prompt": "put the duck in the bowl",
+  "reach": 24.17323778152466,
+  "spread": 1.4887990951538086
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "2",
+  "prompt": "put the duck in the bowl",
+  "reach": 22.609332946777343,
+  "spread": 1.3846862316131592
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "3",
+  "prompt": "pick up the yellow duck",
+  "reach": 1.6308014698028563,
+  "spread": 0.2722153961658478
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "4",
+  "prompt": "pick up the yellow duck",
+  "reach": 1.6318128261566172,
+  "spread": 0.2435036152601242
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "5",
+  "prompt": "take the orange out of the bowl",
+  "reach": 24.707936992645266,
+  "spread": 0.8929641842842102
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "6",
+  "prompt": "take the orange out of the bowl",
+  "reach": 22.82356003570557,
+  "spread": 0.9020528197288513
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "7",
+  "prompt": "push the rubik's cube left",
+  "reach": 37.67949704742432,
+  "spread": 1.5366674661636353
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "8",
+  "prompt": "push the rubik's cube left",
+  "reach": 39.859979560852054,
+  "spread": 1.5530599355697632
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "9",
+  "prompt": "push the rubik's cube right",
+  "reach": 37.245160110473634,
+  "spread": 1.5980136394500732
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "10",
+  "prompt": "push the rubik's cube right",
+  "reach": 35.67767593383789,
+  "spread": 1.432502269744873
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "11",
+  "prompt": "push the duck left",
+  "reach": 35.15655375671387,
+  "spread": 1.921806812286377
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "12",
+  "prompt": "push the duck left",
+  "reach": 36.28130818939209,
+  "spread": 1.8986881971359253
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "13",
+  "prompt": "put the duck in the bowl and then put the needoh on top of it",
+  "reach": 17.13713439178467,
+  "spread": 1.7353955507278442
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "14",
+  "prompt": "put the duck in the bowl and then put the needoh on top of it",
+  "reach": 16.271512151718138,
+  "spread": 1.4251058101654053
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "15",
+  "prompt": "put the orange in the bowl",
+  "reach": 19.02629568862915,
+  "spread": 1.5134320259094238
+ },
+ {
+  "model": "run4",
+  "sess": "12-01",
+  "id": "16",
+  "prompt": "put the orange in the bowl",
+  "reach": 20.362136409759522,
+  "spread": 1.6481901407241821
+ }
+]

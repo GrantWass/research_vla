@@ -9,12 +9,17 @@ Code lives in `real_robot/` on branch `robot/jev-pipeline` (robot PC checkout `~
 
 | file | what |
 |---|---|
-| [README.md](README.md) | this page: the story, headline numbers, status |
+| [STATE.md](STATE.md) | **start here (2026-11-19):** smaller VLA + verifier + skipped calls, where it stands, the plan once the harder-task demos land |
+| [README.md](README.md) | this page: the story, headline numbers, status (JEV work to 2026-11-10) |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | how the pieces fit, every module and flag |
 | [RESULTS.md](RESULTS.md) | every experiment with its numbers, including what failed or was withdrawn |
 | [RUNBOOK.md](RUNBOOK.md) | commands: live A/B, data collection, retraining, servers |
 | [LESSONS.md](LESSONS.md) | what went wrong live and in the data, and what it taught |
 | [NEXT.md](NEXT.md) | what to do next, in order |
+| [QUANTIZED.md](QUANTIZED.md) | quantized pi0.5 (2026-11-12 to 11-17): NF4 + QLoRA, live 1/1 per arm, done |
+| [SMALLER.md](SMALLER.md) | layer-dropped pi0.5 and SmolVLA (2026-11-17 to 11-19): four models scored offline, per-model verifier closed |
+| [VERIFIER.md](VERIFIER.md) | best-of-N sampling and the demo-trained verifier v1/v2 (2026-11-10, offline) |
+| [SKIP.md](SKIP.md) | skipping policy calls when the last chunk still holds (2026-11-19, offline) |
 
 ## The story in one page
 

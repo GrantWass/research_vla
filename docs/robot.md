@@ -16,7 +16,7 @@ cameras + joints ──> real_robot.runner ──> policy (LeRobot in-process, o
 | | |
 |---|---|
 | Workstation | Alienware Area-51 R2, Ubuntu 22.04, RTX 3090 24 GB, driver 580; `ssh csce990@100.90.226.52` (Tailscale) |
-| Arms | firmware S-V1.8-3. **Close** arm (from the operator seat) = `can_piper1` = `configs/piper_1.json`; **far** arm = `can_piper2` = `configs/piper_2.json` |
+| Arms | firmware S-V1.9-1 (S-V1.8-3 until 2026-11-19). **Close** arm (from the operator seat) = `can_piper1` = `configs/piper_1.json`; **far** arm = `can_piper2` = `configs/piper_2.json` |
 | CAN | one USB-CAN adapter per arm, named by adapter serial and brought up at 1 Mbit/s on boot by `real_robot/can_persist.sh` (installed; it also handles replugs) |
 | Cameras | stationary high view (`cam_high`, shared by both arms) and far-arm wrist: Orbbec Astra Pro Plus, 640x480 at 30 fps over plain UVC, all reporting serial `SN0001`, so configs address cameras **by USB port** (`/dev/v4l/by-path/...-usb-0:<port>:<interface>-video-index0`): **5.2** = `cam_high`, **1.2** = on the far arm. Close-arm wrist (`cam_wrist`): **Intel RealSense D455** since 2026-10-13, color stream on USB interface 1.3 (YUYV only, no MJPG; depth not used yet); its path follows the port it's in (now **6**, still USB 2). Before that, a Sonix USB 2.0 camera on **9.2** |
 | Python | `~/research_vla/.venv` (`make robot-venv`, `requirements/robot.txt`): `piper_sdk`, OpenCV, `pyorbbecsdk2`, for the repo code and tests. `~/lerobot_robot_piper/.venv` (`requirements/lerobot.txt`, an exact freeze: LeRobot 0.4.4, torch 2.10, `transformers` pinned to a git commit for pi0.5): for `--lerobot` policies. `~/openpi`: upstream openpi (`uv`) |
@@ -138,12 +138,7 @@ Flags for the LeRobot policy command:
   firmware sped up and slowed down for every target and each new plan added
   a ~3 Hz pulse: the arm moved fast, stopped, moved fast. Adds ~0.16 s lag.
   Keep 2 Hz: 1.5 Hz (40% less jerk offline) made the cube model fail live
-  (2026-11-05): the extra lag costs accuracy. The slight shake while moving
-  came from the replans instead: each new chunk is anchored on the lagging
-  measured joints and starts ~1 step behind the command, so blending from
-  the last action paused the target at every switch (~6 Hz).
-  `--blend-from plan` (`BLEND_FROM=plan`) starts the blend where the arm was
-  heading instead; after `--blend-steps` it follows the new chunk as before.
+  (2026-11-05): the extra lag costs accuracy.
 - The runner refuses `--live` when the config's rate or gripper units differ
   from the dataset a local checkpoint was trained on (cube models need
   `piper_1_banana.json`).

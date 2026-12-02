@@ -58,23 +58,107 @@ def frames(ds, H: int, max_eps: int, episodes=UNSEEN, every: int = 30):
     return out
 
 
+def drop_layers(model, keep: str | None) -> dict:
+    """Keep only the listed transformer layers (e.g. "0,1,2,4,5,7,8,10,11,13,15,17") in BOTH the Gemma backbone
+    and the action expert. pi0.5's joint pass indexes both towers with the same layer index (the expert attends to
+    the backbone's keys/values layer by layer), so they are cut together. Attention layer_idx (KV-cache slot) and
+    both configs' num_hidden_layers are renumbered. The SigLIP vision tower is left whole."""
+    import torch
+
+    if not keep:
+        return {}
+    idx = [int(i) for i in str(keep).split(",")]
+    pg = model.paligemma_with_expert.paligemma
+    expert = model.paligemma_with_expert.gemma_expert
+    before = sum(p.numel() for p in model.parameters())
+    for t in (pg.language_model, expert.model):
+        assert max(idx) < len(t.layers), (len(t.layers), idx)
+        t.layers = torch.nn.ModuleList([t.layers[i] for i in idx])
+        for j, layer in enumerate(t.layers):
+            layer.self_attn.layer_idx = j
+        t.config.num_hidden_layers = len(idx)
+    pg.config.text_config.num_hidden_layers = len(idx)
+    expert.config.num_hidden_layers = len(idx)
+    torch.cuda.empty_cache()
+    return {"keep_layers": idx, "params_before": before,
+            "params_after": sum(p.numel() for p in model.parameters())}
+
+
+def quantize_backbone(model, quant: str) -> dict:
+    """Simulated weight quantization of the PaliGemma backbone (vision tower + Gemma LM +
+    projector Linear layers); the action expert stays bf16. Each weight is rounded through
+    the quantizer and stored back in its own dtype, so pi0.5's dtype-dependent code paths are
+    unchanged and the accuracy cost is exact for weight-only quantization. Memory is reported
+    as the bytes the real packed format would take.
+
+    int8   per-output-row absmax int8 (LLM.int8 without its fp16 outlier columns: pessimistic)
+    nf4    bitsandbytes NF4, blocksize 64 (QLoRA's format)
+    fp4    bitsandbytes FP4, blocksize 64
+    int4   per-output-row symmetric int4 (crude, a lower bound)
+    """
+    import torch
+
+    if quant == "none":
+        return {"quant": quant, "layers": 0}
+    root = model.paligemma_with_expert.paligemma
+    todo = [(n, m) for n, m in root.named_modules() if isinstance(m, torch.nn.Linear)
+            and "lm_head" not in n and min(m.in_features, m.out_features) >= 64]
+    n_q = 0
+    err = []
+    with torch.no_grad():
+        for _, lin in todo:
+            w = lin.weight.data
+            x = w.float().cuda()
+            if quant in ("int8", "int4"):
+                qmax = 127 if quant == "int8" else 7
+                sc = x.abs().amax(1, keepdim=True).clamp_min(1e-12) / qmax
+                y = (x / sc).round().clamp(-qmax, qmax) * sc
+            elif quant in ("nf4", "fp4"):
+                import bitsandbytes.functional as F
+
+                xb = x.to(torch.bfloat16)
+                q, st = F.quantize_4bit(xb, blocksize=64, quant_type=quant)
+                y = F.dequantize_4bit(q, st, blocksize=64, quant_type=quant).float()
+            else:
+                raise ValueError(quant)
+            err.append(float(((y - x).norm() / x.norm().clamp_min(1e-12)).item()))
+            w.copy_(y.to(w.dtype))
+            n_q += w.numel()
+    bits = {"int8": 8 + 32 / 2048, "int4": 4 + 32 / 2048, "nf4": 4 + 32 / 64, "fp4": 4 + 32 / 64}[quant]
+    n_all = sum(p.numel() for p in model.parameters())
+    rest = sum(p.numel() * p.element_size() for p in model.parameters()) - 2 * n_q
+    return {"quant": quant, "layers": len(todo), "params_quantized": n_q, "params_total": n_all,
+            "weight_rel_err_mean": round(float(np.mean(err)), 5),
+            "weights_gb_bf16": round((rest + 2 * n_q) / 1e9, 3),
+            "weights_gb_packed": round((rest + n_q * bits / 8) / 1e9, 3)}
+
+
 class Sampler:
     """pi0.5 with the VLM prefix computed once per (image, instruction) and shared by N noises."""
 
-    def __init__(self, ckpt: str, device: str = "cuda"):
+    def __init__(self, ckpt: str, device: str = "cuda", quant: str = "none", adapter: str | None = None,
+                 keep_layers: str | None = None):
+        import lerobot.policies.factory  # noqa: F401  registers every policy config (smolvla, pi05)
+        from lerobot.configs.policies import PreTrainedConfig
+
         from .lerobot_policy import LerobotPolicy
 
-        self.p = LerobotPolicy(ckpt, camera_map={"base": "base", "wrist": "wrist"}, device=device)
+        # SmolVLA (2026-11-18) names its cameras camera1/camera2 (renamed from base/wrist in training)
+        self.kind = PreTrainedConfig.from_pretrained(ckpt).type
+        cams = {"base": "camera1", "wrist": "camera2"} if self.kind == "smolvla" else {"base": "base", "wrist": "wrist"}
+        self.p = LerobotPolicy(ckpt, camera_map=cams, device=device,
+                               quant=quant, adapter=adapter, keep_layers=keep_layers)
         self.torch = self.p.torch
         self.model = self.p.policy.model
         self.cfg = self.p.policy.config
+        self.quant = self.p.quant
 
     def batch(self, item: dict, instruction: str):
         from lerobot.policies.utils import prepare_observation_for_inference
 
         raw = {"observation.state": item["state"]}
-        for cam in ("base", "wrist"):
-            raw[f"observation.images.{cam}"] = item["images"][cam]
+        for cam, key in self.p.camera_map.items():
+            raw[f"observation.images.{key}"] = item["images"][cam]
         b = prepare_observation_for_inference(raw, self.p.device, instruction, self.p.robot_type)
         return self.p.pre(b)
 
@@ -90,12 +174,18 @@ class Sampler:
         noise = scale * torch.randn((n, self.cfg.chunk_size, self.cfg.max_action_dim), generator=g,
                                     device=self.p.device, dtype=torch.float32)
         with torch.inference_mode():
-            images, masks = pol._preprocess_images(b)
             tok, tm = b[OBS_LANGUAGE_TOKENS], b[OBS_LANGUAGE_ATTENTION_MASK]
             rep = lambda x: x.expand(n, *x.shape[1:]) if x.shape[0] == 1 else x
-            if shared:
+            if self.kind == "smolvla":  # N copies of the observation in one batch (no shared prefix)
+                images, masks = pol.prepare_images(b)
+                state = pol.prepare_state(b)
+                a = self.model.sample_actions([rep(i) for i in images], [rep(m) for m in masks],
+                                              rep(tok), rep(tm), rep(state), noise=noise)
+            elif shared:
+                images, masks = pol._preprocess_images(b)
                 a = sample_shared(self.model, images, masks, tok, tm, noise)
             else:
+                images, masks = pol._preprocess_images(b)
                 a = self.model.sample_actions([rep(i) for i in images], [rep(m) for m in masks],
                                               rep(tok), rep(tm), noise=noise)
             a = a[:, :, :self.cfg.output_features["action"].shape[0]]
@@ -231,6 +321,10 @@ def main(argv=None) -> int:
     ap.add_argument("--H", type=int, default=50)
     ap.add_argument("--episodes", default="unseen", help="unseen, or comma-separated indices")
     ap.add_argument("--shared", action="store_true", help="share the VLM prefix across the N noises")
+    ap.add_argument("--quant", default="none", choices=["none", "int8", "nf4", "fp4", "int4"],
+                    help="simulated weight quantization of the PaliGemma backbone (action expert stays bf16)")
+    ap.add_argument("--keep-layers", default=None, help="comma list of Gemma layers to keep in both towers")
+    ap.add_argument("--adapter", default=None, help="LoRA adapter dir applied unmerged after --quant (QLoRA eval)")
     a = ap.parse_args(argv)
     scales = [float(s) for s in a.scales.split(",")]
     instr = INSTR if a.instr == "all" else INSTR[:1]
@@ -238,7 +332,8 @@ def main(argv=None) -> int:
     eps = UNSEEN if a.episodes == "unseen" else tuple(int(e) for e in a.episodes.split(","))
     items = frames(ds, a.H, a.max_eps, episodes=eps)
     print(f"{len(items)} frames from {len({i['episode'] for i in items})} episodes", flush=True)
-    s = Sampler(a.ckpt)
+    s = Sampler(a.ckpt, quant=a.quant, adapter=a.adapter, keep_layers=a.keep_layers)
+    print("quant", s.quant, flush=True)
     C = np.zeros((len(items), len(instr), len(scales), a.n, a.H, 7), np.float32)
     lat = []
     for k, it in enumerate(items):
@@ -258,7 +353,9 @@ def main(argv=None) -> int:
                         meta=json.dumps({"instr": instr, "scales": scales, "n": a.n,
                                          "items": [{k: i[k] for k in ("episode", "frame", "point", "idx")}
                                                    for i in items],
-                                         "latency_ms_median": 1000 * float(np.median(lat))}))
+                                         "latency_ms_median": 1000 * float(np.median(lat)),
+                                         "quant": s.quant, "ckpt": a.ckpt,
+                                         "peak_mem_gb": round(s.torch.cuda.max_memory_allocated() / 1e9, 3)}))
     return 0
 
 

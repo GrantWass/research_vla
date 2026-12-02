@@ -217,6 +217,35 @@ class TestAgentLoop(unittest.TestCase):
             events = json.load(open(os.path.join(d, logs[0], "events.json")))
         return rc, FakeRobot.runs, events
 
+    def output(self, extra=()):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc, runs, ev = self.run_agent(ListBrain([P("put the duck in the bowl", "push the bowl back")],
+                                                        [V("next"), V("retry"), V("next")]),
+                                              ["done", "timeout", "done"], extra=extra)
+        finally:
+            agent.say.simple_mode = True  # module-level: back to the default
+        self.assertEqual(rc, 0)
+        self.assertEqual(ev["events"][-1]["data"]["outcome"], "done")
+        return buf.getvalue()
+
+    def test_default_output_is_short(self):
+        out = self.output()
+        for line in ["Plan: put the duck in the bowl, then push the bowl back", "Step 1/2: put the duck in the bowl",
+                     "That didn't work.", "Retrying: push the bowl back", "Done."]:
+            self.assertIn(line, out)
+        for detail in ["check:", "  run: ", "final check", "> 1/2", "log:"]:
+            self.assertNotIn(detail, out)
+
+    def test_verbose_shows_details(self):
+        out = self.output(("--verbose",))
+        for line in ["> 1/2: put the duck in the bowl", "check: not done", "final check: DONE", "log:"]:
+            self.assertIn(line, out)
+        self.assertNotIn("Step 1/2", out)
+
     def test_two_steps_ok(self):
         rc, runs, ev = self.run_agent(ListBrain([P("put the duck in the bowl", "push the bowl back")],
                                                 [V("next"), V("next")]), ["done", "done"])

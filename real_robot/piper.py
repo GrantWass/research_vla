@@ -31,6 +31,10 @@ class MotorsTooHot(RuntimeError):
 # The folded pose every home() and park() ends in: J2/J3 at the firmware's
 # lowest accepted values, J5 at 36.8 deg. This is how the arms park; keep it.
 PARK_J2_TO_J6 = np.array([0.0, 0.0, 0.0, 0.642, 0.0])
+# Demo recording's start/end pose, held with motors on between episodes: the
+# pose the user held the far arm (leader, with a handle) at, gripper ~12 cm
+# above the fold and clear of the base (2026-11-19). J4/J6 zeroed.
+HOVER_J2_TO_J6 = np.radians([4.5, -20.2, 0.0, 22.0, 0.0])
 
 
 def piper_sdk_interface(can_name: str):
@@ -133,6 +137,26 @@ class PiperBackend(RobotBackend):
         if problems:
             raise MotorsTooHot("; ".join(problems))
 
+    def wait_fresh_state(self, max_age_s: float = 0.05, timeout_s: float = 3.0,
+                         sleep=time.sleep) -> None:
+        """Block until every arm's joint feedback is current (normally 200 Hz).
+
+        A leader arm sends no joint feedback while it leads (firmware S-V1.9-1), so
+        right after teleop the SDK still holds its pose from before the episode. A
+        move planned from that pose is wrong by however far the operator moved it, and
+        the safety filter aborted every return to the hover once real feedback came
+        back mid-move (2026-11-24: "hover failed ... joint 1 to jump -1.2")."""
+        deadline = time.monotonic() + timeout_s
+        for side, arm in self.arms.items():
+            while True:
+                stamp = getattr(arm.GetArmJointMsgs(), "time_stamp", None)
+                if not stamp or time.time() - stamp < max_age_s:  # no stamp: fakes, old SDKs
+                    break
+                if time.monotonic() > deadline:
+                    raise RuntimeError(f"{side} arm: no joint feedback for "
+                                       f"{time.time() - stamp:.1f} s (still leading? CAN down?)")
+                sleep(0.01)
+
     def _read_arm(self, arm) -> list[float]:
         js = arm.GetArmJointMsgs().joint_state
         joints = [getattr(js, f"joint_{i}") / MDEG_PER_RAD for i in range(1, 7)]
@@ -160,7 +184,7 @@ class PiperBackend(RobotBackend):
         mdeg = [int(round(v * MDEG_PER_RAD)) for v in q7[:6]]
         arm.MotionCtrl_2(0x01, 0x01, int(self.cfg.arm_speed_percent), 0x00)
         arm.JointCtrl(*mdeg)
-        arm.GripperCtrl(abs(int(round(q7[6] * UM_PER_M))), 1000, 0x01, 0)
+        arm.GripperCtrl(abs(int(round(q7[6] * UM_PER_M))), self.cfg.gripper_effort, 0x01, 0)
 
     def command_joints(self, q: np.ndarray) -> None:
         if self.passive:
@@ -179,36 +203,84 @@ class PiperBackend(RobotBackend):
             except Exception:  # never let hold() raise during cleanup
                 pass
 
-    def home_pose(self) -> np.ndarray:
+    def home_pose(self, j2_to_j6: np.ndarray = PARK_J2_TO_J6) -> np.ndarray:
         """Folded rest pose: J2-J6 at PARK_J2_TO_J6, base at cfg.home_base
         (or where it is), gripper closed (policies expect to start closed:
         the banana checkpoint started from an open gripper curled up)."""
         q = self.get_joint_state()
         target = q.copy()
+        pose = np.array(j2_to_j6, dtype=np.float64)
+        if j2_to_j6 is PARK_J2_TO_J6 and self.cfg.park_j5 is not None:
+            pose[3] = self.cfg.park_j5
         for k in range(len(self.arms)):
-            target[PER_ARM * k + 1:PER_ARM * k + 6] = PARK_J2_TO_J6
+            target[PER_ARM * k + 1:PER_ARM * k + 6] = pose
             target[PER_ARM * k + 6] = 0.0
             if self.cfg.home_base is not None:
                 target[PER_ARM * k] = self.cfg.home_base[k]
         return np.clip(target, self.cfg.joint_lower, self.cfg.joint_upper)
 
-    def home(self, hz: float = 25.0, vel: float = 0.2, sleep=time.sleep, log=print) -> None:
+    def home(self, hz: float = 25.0, vel: float = 0.2, sleep=time.sleep, log=print,
+             j2_to_j6: np.ndarray = PARK_J2_TO_J6, order: str = "fold") -> None:
         """Fold (base kept), then turn the base to cfg.home_base. Folding
         first keeps an extended arm from sweeping across the table. Leaves
-        the motors on, holding."""
+        the motors on, holding.
+
+        The fold is staged so the gripper only turns while the arm is high:
+        coming down (J2 above the target), the wrist (J4-J6, gripper) moves
+        first, then J2/J3; rising from the fold, J2/J3 lift first, then the
+        wrist. A wrist turning next to the base pushed the leader's handle
+        into it (2026-11-19).
+
+        order="proximal" instead moves one joint at a time from the shoulder out: J2,
+        then J3, then the wrist and gripper, then the base. After a policy run the arm can
+        be reaching low over the table, and turning the wrist first there can drive the
+        gripper into it (2026-11-24); swinging the shoulder back first lifts it clear."""
         if self.passive:
             raise RuntimeError("PiperBackend is passive; refusing to move")
+        if order not in ("fold", "proximal"):
+            raise ValueError(f"order: fold or proximal, not {order!r}")
+        self.wait_fresh_state()  # plan from where the arm is, not a stale reading
         safety = SafetyFilter(self.cfg)
-        target = self.home_pose()
+        target = self.home_pose(j2_to_j6)
         folded = target.copy()
         q = self.get_joint_state()
+        if order == "proximal":
+            for k in range(len(self.arms)):
+                folded[PER_ARM * k] = q[PER_ARM * k]
+            stage = q.copy()
+            for joints, name in ((slice(1, 2), "J2"), (slice(2, 3), "J3"), (slice(3, 7), "wrist")):
+                for k in range(len(self.arms)):
+                    i = PER_ARM * k
+                    stage[i + joints.start:i + joints.stop] = folded[i + joints.start:i + joints.stop]
+                log(f"{name} to deg {np.degrees(stage[:6]).round(0)}")
+                ease_to(self, safety, stage.copy(), hz, vel=vel, sleep=sleep)
+            if np.max(np.abs(target - folded)) > np.radians(0.5):
+                log(f"turning base to deg {np.degrees(target[:6]).round(0)}")
+                ease_to(self, safety, target, hz, vel=vel, sleep=sleep)
+            return
+        stage = folded.copy()
         for k in range(len(self.arms)):
-            folded[PER_ARM * k] = q[PER_ARM * k]
+            i = PER_ARM * k
+            folded[i] = stage[i] = q[i]
+            if q[i + 1] > folded[i + 1]:  # coming down: wrist first, J2/J3 held
+                stage[i + 1:i + 3] = q[i + 1:i + 3]
+            else:  # rising: J2/J3 first, wrist held
+                stage[i + 3:i + 7] = q[i + 3:i + 7]
         log(f"folding to deg {np.degrees(folded[:6]).round(0)}")
+        ease_to(self, safety, stage, hz, vel=vel, sleep=sleep)
         ease_to(self, safety, folded, hz, vel=vel, sleep=sleep)
         if np.max(np.abs(target - folded)) > np.radians(0.5):
             log(f"turning base to deg {np.degrees(target[:6]).round(0)}")
             ease_to(self, safety, target, hz, vel=vel, sleep=sleep)
+
+    def hover(self, log=print, order: str = "proximal", **kw) -> None:
+        """home() to HOVER_J2_TO_J6, above the fold; motors stay on. Shoulder first by
+        default (the return from a task); teleop's leader arm uses order="fold"."""
+        self.home(log=log, j2_to_j6=HOVER_J2_TO_J6, order=order, **kw)
+
+    def max_motor_c(self) -> float:
+        """Hottest motor or driver, deg C."""
+        return float(max(max(m["motor_c"], m["driver_c"]) for m in self.motor_health()))
 
     def park(self, hz: float = 25.0, settle_s: float = 3.0, sleep=time.sleep, log=print) -> None:
         """home(), then power down gently instead of dropping.

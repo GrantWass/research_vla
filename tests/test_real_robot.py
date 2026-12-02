@@ -7,6 +7,7 @@ import time
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -206,22 +207,6 @@ class TestRealRobot(unittest.TestCase):
         # pause per chunk (0.6 + 4 * 0.05 = 0.8 s)
         self.assertLess(wall, 0.6 + infer_s + 0.07)
 
-    def test_blend_from_plan_keeps_moving_through_switches(self):
-        # Chunks anchored on a lagging arm start behind its command: blending
-        # from the last action paused the target at every switch.
-        cfg = RobotConfig(verified=True, control_hz=100.0)
-
-        def run_with(blend_from):
-            robot = MockBackend(cfg, lag=0.3)
-            run(robot, FakePolicy(lambda st, n: drift(st, n, step=0.002), chunk_len=20), cfg,
-                instruction="x", live=True, speed=1.0, max_steps=120, execute_steps=5,
-                async_infer=True, blend_steps=4, blend_from=blend_from)
-            return np.diff(np.array(robot.commands)[40:, 0])  # past the start-up
-
-        last, plan = run_with("last"), run_with("plan")
-        self.assertLess(last.min(), 0.0005)  # the pause at each replan
-        self.assertGreater(plan.min(), 0.001)  # keeps moving at about the plan's speed
-
     def test_async_blend_crossfades_between_chunks(self):
         cfg = RobotConfig(verified=True, control_hz=200.0)
 
@@ -370,7 +355,8 @@ class FakePiper:
         return self.enable_tries >= 2
 
     def GetArmJointMsgs(self):
-        return _NS(joint_state=_NS(**{f"joint_{i + 1}": v for i, v in enumerate(self.joints)}))
+        return _NS(joint_state=_NS(**{f"joint_{i + 1}": v for i, v in enumerate(self.joints)}),
+                   time_stamp=getattr(self, "stamp", None))
 
     def GetArmGripperMsgs(self):
         return _NS(gripper_state=_NS(grippers_angle=self.grip))
@@ -450,6 +436,74 @@ class TestPiper(unittest.TestCase):
         arm.joints = [-60000, 70000, -50000, 0, 0, 0]
         b.home(sleep=lambda s: None, log=lambda *a: None)
         self.assertAlmostEqual(arm.joints[0] / 1000, -60, places=1)  # no home_base: base kept
+
+    def _path(self, b, start_mdeg, **kw):
+        arm = next(iter(b.arms.values()))
+        arm.joints = list(start_mdeg)
+        seen = []
+        b.command_joints = (lambda f: (lambda q: (seen.append(np.degrees(q[:6])), f(q))))(b.command_joints)
+        b.home(sleep=lambda s: None, log=lambda *a: None, **kw)
+        return np.asarray(seen)
+
+    def test_home_rising_lifts_before_turning_wrist(self):
+        from real_robot.piper import HOVER_J2_TO_J6
+        b, _ = self.make()
+        path = self._path(b, [-93300, -2000, 0, 0, 34000, 0], j2_to_j6=HOVER_J2_TO_J6)
+        lifted = np.nonzero(np.abs(path[:, 2] - np.degrees(HOVER_J2_TO_J6[1])) < 0.05)[0][0]
+        self.assertTrue(np.allclose(path[:lifted, 4], 34.0, atol=0.05))  # wrist held until J3 is up
+        np.testing.assert_allclose(path[-1, 1:], np.degrees(HOVER_J2_TO_J6), atol=0.1)
+
+    def test_home_waits_for_fresh_feedback(self):
+        # a leader's feedback is stale right after teleop: home must not plan from it
+        import time as _t
+        b, _ = self.make()
+        arm = next(iter(b.arms.values()))
+        arm.stamp = _t.time() - 5.0  # last frame 5 s ago
+        with self.assertRaisesRegex(RuntimeError, "no joint feedback"):
+            b.wait_fresh_state(timeout_s=0.05, sleep=lambda s: None)
+        moves = []
+        b.command_joints = lambda q: moves.append(q)
+        with self.assertRaises(RuntimeError):  # real home() too: it refuses, nothing moves
+            with mock.patch.object(b, "wait_fresh_state",
+                                   lambda: PiperBackend.wait_fresh_state(b, timeout_s=0.05)):
+                b.hover(sleep=lambda s: None, log=lambda *a: None)
+        self.assertEqual(moves, [])
+        ticks = iter([_t.time() - 5.0] * 3)  # feedback comes back after 3 stale reads
+        arm.GetArmJointMsgs = (lambda f: lambda: (setattr(arm, "stamp", next(ticks, _t.time())), f())[1])(arm.GetArmJointMsgs)
+        b.wait_fresh_state(timeout_s=1.0, sleep=lambda s: None)  # returns once it is fresh
+
+    def test_hover_from_a_reach_moves_shoulder_out(self):
+        # after a task the arm can be reaching low over the table: J2 first (lifts it
+        # clear), then J3, then the wrist, then the base; never the wrist first (2026-11-24)
+        from real_robot.piper import HOVER_J2_TO_J6
+        b, _ = self.make()
+        arm = next(iter(b.arms.values()))
+        arm.joints = [-120000, 95000, -45000, -6000, 17000, 3000]
+        seen = []
+        b.command_joints = (lambda f: (lambda q: (seen.append(np.degrees(q[:6])), f(q))))(b.command_joints)
+        b.hover(sleep=lambda s: None, log=lambda *a: None)
+        path = np.asarray(seen)
+        hv = np.degrees(HOVER_J2_TO_J6)
+        j2_done = np.nonzero(np.abs(path[:, 1] - hv[0]) < 0.05)[0][0]
+        j3_done = np.nonzero(np.abs(path[:, 2] - hv[1]) < 0.05)[0][0]
+        self.assertTrue(np.allclose(path[:j2_done + 1, 2:], [-45, -6, 17, 3], atol=0.05))  # J3+ held
+        self.assertTrue(np.allclose(path[:j3_done + 1, 3:], [-6, 17, 3], atol=0.05))     # wrist held
+        self.assertTrue(np.allclose(path[:-1, 0][:j3_done + 1], -120, atol=0.05))         # base last
+        np.testing.assert_allclose(path[-1, 1:], hv, atol=0.1)
+
+    def test_home_descending_turns_wrist_before_lowering(self):
+        b, _ = self.make()
+        path = self._path(b, [-93300, 60000, -40000, 20000, 50000, 10000])
+        turned = np.nonzero(np.abs(path[:, 4] - 36.8) < 0.05)[0][0]
+        self.assertTrue(np.allclose(path[:turned, 1], 60.0, atol=0.05))  # J2 held until the wrist is set
+        np.testing.assert_allclose(path[-1], [-93.3, 0, 0, 0, 36.8, 0], atol=0.1)
+
+    def test_far_arm_parks_with_its_own_wrist_angle(self):
+        b, made = self.make(n=2)
+        arm = made["can_piper2"]
+        arm.joints = [-90000, 10000, -10000, 0, 21000, 0]
+        b.park(sleep=lambda s: None, log=lambda *a: None)
+        self.assertAlmostEqual(arm.joints[4] / 1000, 21.0, delta=0.1)  # handle stays off the base
 
     def _arm_cli(self, argv):
         from real_robot import arm as arm_cli
@@ -650,3 +704,43 @@ class TestOrbbec(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RigSettingsTest(unittest.TestCase):
+    """rig.env + configs/local.json: per-machine settings (NEW_MACHINE.md)."""
+
+    def test_env_file_and_precedence(self):
+        from real_robot import rig
+
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "rig.env")
+            with open(p, "w") as f:
+                f.write("# c\nexport A_RIG_TEST=/x/y\nB_RIG_TEST='q'\n\nbad line\n")
+            self.assertEqual(rig.read_env_file(p), {"A_RIG_TEST": "/x/y", "B_RIG_TEST": "q"})
+            self.assertEqual(rig.setting("A_RIG_TEST", path=p), "/x/y")
+            os.environ["A_RIG_TEST"] = "/from/env"
+            try:
+                self.assertEqual(rig.setting("A_RIG_TEST", path=p), "/from/env")
+            finally:
+                del os.environ["A_RIG_TEST"]
+            self.assertEqual(rig.setting("NOPE_RIG_TEST", "dflt", path=p), "dflt")
+            self.assertTrue(rig.setting("LEROBOT_PY", path=p).endswith("lerobot_robot_piper/.venv/bin/python"))
+
+    def test_local_override_reaches_extending_configs(self):
+        from real_robot.config import load_config
+
+        configs = os.path.join(os.path.dirname(__file__), "..", "real_robot", "configs")
+        with tempfile.TemporaryDirectory() as d:
+            local = os.path.join(d, "local.json")
+            with open(local, "w") as f:
+                json.dump({"_note": "x", "piper_1": {"cameras": {"cam_high": "/dev/hi", "cam_wrist": "/dev/wr"}}}, f)
+            os.environ["RIG_LOCAL_CONFIG"] = local
+            try:
+                c = load_config(os.path.join(configs, "piper_1_clamp.json"))
+                self.assertEqual(c.cameras, {"cam_high": "/dev/hi", "cam_wrist": "/dev/wr"})
+                self.assertTrue(c.clamp_jumps)          # the extending files' own keys still apply
+                self.assertEqual(c.control_hz, 30.0)
+                c2 = load_config(os.path.join(configs, "piper_2.json"))
+                self.assertNotEqual(c2.cameras["cam_high"], "/dev/hi")  # other arms untouched
+            finally:
+                del os.environ["RIG_LOCAL_CONFIG"]

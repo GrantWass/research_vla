@@ -245,14 +245,18 @@ def claude_cli() -> str:
     import glob
     import shutil
 
-    found = os.environ.get("CLAUDE_BIN") or shutil.which("claude")
+    from real_robot.rig import setting
+
+    found = setting("CLAUDE_BIN") or shutil.which("claude")
+    if not found and os.access(os.path.expanduser("~/.local/bin/claude"), os.X_OK):
+        found = os.path.expanduser("~/.local/bin/claude")  # the native installer's place
     if not found:
         bins = glob.glob(os.path.expanduser(
             "~/.vscode/extensions/anthropic.claude-code-*/resources/native-binary/claude"))
         key = lambda p: [int(x) for x in re.findall(r"claude-code-([\d.]+)", p)[0].split(".")]  # noqa: E731
         found = max(bins, key=key) if bins else None
     if not found:
-        raise RuntimeError("Claude Code CLI not found: set CLAUDE_BIN or put `claude` on PATH")
+        raise RuntimeError("Claude Code CLI not found: set CLAUDE_BIN (rig.env) or put `claude` on PATH")
     return found
 
 
@@ -356,19 +360,25 @@ class RouterBrain:
     """Commands that map onto trained skill prompts run directly (no Claude); the rest go to `fallback`
     (voice_agent/router.py has the parser).
 
-    Routed plans are checked like ScriptedBrain (the run came back to hover / ended), unless check_with_fallback:
-    then the fallback brain (Claude) checks each routed subtask and the end result, without planning them."""
+    Routed plans are checked like ScriptedBrain while runs come back to the hover (no Claude). A run that doesn't
+    (timeout, abort) goes to the fallback (Claude), which looks at the cameras and decides next / retry / replan:
+    a timeout can still be a finished task, and a replan continues from the current scene (2026-12-01). With no
+    fallback, an unfinished run is retried (up to --retries). check_with_fallback: Claude checks every routed
+    subtask and the end result."""
 
     def __init__(self, fallback=None, check_with_fallback: bool = False, log=print):
         from .router import route_detail
         self.route, self.fallback, self.check_with_fallback, self.log = route_detail, fallback, check_with_fallback, log
         self.scripted = ScriptedBrain()
         self.routed = False
+        self.claude_checked = False  # this command: a routed run went to Claude's check
         self.model = getattr(fallback, "model", None)
 
     def plan(self, command: str, snap: dict, history: list[dict] | None = None) -> Plan:
         prompts, ignored = (None, []) if history else self.route(command)  # replans need the scene: Claude
         self.routed = prompts is not None
+        if not history:
+            self.claude_checked = False
         if self.routed:
             self.log(f"router: {command!r} -> {prompts}" + (f" (ignored: {' '.join(ignored)})" if ignored else ""))
             return Plan(subtasks=[{"prompt": p, "goal": p} for p in prompts], say=f"{len(prompts)} step(s).")
@@ -381,7 +391,15 @@ class RouterBrain:
         return self.fallback if (not self.routed or self.check_with_fallback) and self.fallback else self.scripted
 
     def check(self, command, plan, i, before, after, run, history) -> Verdict:
-        return self._who().check(command, plan, i, before, after, run, history)
+        who = self._who()
+        if who is self.scripted and run.get("status") != "done":
+            if self.fallback:
+                self.claude_checked = True
+                return self.fallback.check(command, plan, i, before, after, run, history)
+            v = self.scripted.check(command, plan, i, before, after, run, history)
+            return Verdict(success=False, observation=v.observation, next="retry", say="the arm did not finish")
+        return who.check(command, plan, i, before, after, run, history)
 
     def final(self, command: str, start: dict, end: dict, history: list[dict]) -> Final:
-        return self._who().final(command, start, end, history)
+        who = self.fallback if self.claude_checked and self.fallback else self._who()
+        return who.final(command, start, end, history)

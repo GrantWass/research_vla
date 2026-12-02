@@ -193,6 +193,18 @@ class OrbbecCameras:
             pipe.stop()
 
 
+def resolve_device(dev: str | int) -> str | int:
+    """"a|b|...": the first path that exists (else the first). A camera whose USB link
+    drops from SuperSpeed to USB 2 reappears under another by-path port on the same
+    connector (Gemini 305 wrist camera, 2026-12-01: port 5 <-> 9)."""
+    if not isinstance(dev, str) or "|" not in dev:
+        return dev
+    import os
+
+    alts = dev.split("|")
+    return next((d for d in alts if os.path.exists(d)), alts[0])
+
+
 class Cameras:
     """Routes each policy camera to OrbbecCameras or OpenCVCameras by device."""
 
@@ -200,6 +212,7 @@ class Cameras:
         missing = [c for c in names if c not in devices]
         if missing:
             raise ValueError(f"config.cameras missing {missing}")
+        devices = {k: resolve_device(v) for k, v in devices.items()}
         orbbec = [c for c in names if is_orbbec(devices[c])]
         other = [c for c in names if c not in orbbec]
         self.readers = []

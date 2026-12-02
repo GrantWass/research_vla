@@ -4,10 +4,10 @@ Written 2026-11-30. Everything here was built and checked without the arm, so ev
 loop or mock-arm only** until these runs happen. Background: `generalist/JEV.md` (results), `generalist/TRAINING.md`
 (runs), `voice_agent/README.md` (agent and router).
 
-Paths are relative to `~/research_vla` on the robot PC. `P=~/lerobot_robot_piper/.venv/bin/python`,
-`VA=voice_agent/.venv/bin/python`.
+Paths are relative to `~/research_vla` on the robot PC. Set these in the shell first:
+`P=~/lerobot_robot_piper/.venv/bin/python; VA=voice_agent/.venv/bin/python`.
 
-## Focus: the run 3 vs run 4 A/B first
+## Focus: the run 3 vs run 4 A/B first (done 2026-12-01: tie, both far below run 1; next is a run 1 control, see TRAINING.md Status)
 
 The first session is **one blind A/B: run 3 vs run 4** (test 1 below). It is the one open model decision: does
 training on one wording per task (run 4) beat 41 wordings (run 3), given that voice_agent only ever sends one wording?
@@ -40,10 +40,11 @@ Everything else (router, call skipping, denoising steps, partial calls) is under
   "proven equal".
 
 ## 0. Bring-up and dry runs
-1. CAN (needs sudo; the owner runs these after every reboot):
+1. CAN: the adapters are named `can_piper1` / `can_piper2` (udev, `/etc/udev/rules.d/80-piper-can.rules`) and
+   `piper-can-up.service` brings them up when plugged in. Check with `ip -br link | grep can_piper`. Only if one is
+   there but down or hung (needs sudo):
    ```bash
-   sudo ip link set can0 type can bitrate 1000000 up
-   sudo ip link set can1 type can bitrate 1000000 up
+   sudo ip link set can_piper1 down && sudo ip link set can_piper1 type can bitrate 1000000 && sudo ip link set can_piper1 up
    ```
 2. Read-only snapshot: cameras, joints, distance from the hover pose.
    ```bash

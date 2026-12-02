@@ -3,6 +3,7 @@ import os
 import sys
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -16,7 +17,7 @@ if np is not None:
     from real_robot.config import RobotConfig
     from real_robot.piper import PiperLeader
     from real_robot.piper import MotorsTooHot
-    from real_robot.recorder import KeyedRecorder
+    from real_robot.recorder import KeyedRecorder, PlanItem, load_plan
     from real_robot.teleop import keyed_session, teleop
 
 
@@ -117,12 +118,25 @@ class TestTeleop(unittest.TestCase):
 class SessionArm(MockBackend if np is not None else object):
     """MockBackend with the power controls keyed_session uses; logs them."""
 
-    def __init__(self, cfg, name, calls, hot=False):
+    def __init__(self, cfg, name, calls, hot=False, temp_c=35.0):
         super().__init__(cfg, lag=1.0)
-        self.name, self.calls, self.hot, self.on = name, calls, hot, True
+        self.name, self.calls, self.hot, self.on, self.temp_c = name, calls, hot, True, temp_c
+
+    def max_motor_c(self):
+        return self.temp_c
+
+    def hover(self, log=print, order="proximal"):
+        self.calls.append((self.name, "hover"))
+
+    def command_joints(self, q):
+        self.grips = getattr(self, "grips", []) + [round(float(q[6]), 3)]
+        super().command_joints(q)
 
     def motors_on(self):
         return self.on
+
+    def control_problems(self):
+        return list(getattr(self, "problems", []))
 
     def check_motors(self, log=print):
         self.calls.append((self.name, "check"))
@@ -187,14 +201,18 @@ class TestKeyedSession(unittest.TestCase):
         self.calls = []
         self.ds = SessionDataset()
 
-    def run_session(self, script, hot=False):
-        robot = SessionArm(self.cfg, "close", self.calls, hot=hot)
+    def run_session(self, script, hot=False, hover=False, temp_c=35.0, start_holding=False,
+                    plan=None):
+        robot = SessionArm(self.cfg, "close", self.calls, hot=hot, temp_c=temp_c)
         far = SessionArm(self.cfg, "far", self.calls)
         leader = PiperLeader("x", sdk_factory=lambda can: TeachingArm([0] * 6, self.calls))
         keys = ScriptedKeys(script)
         rec = KeyedRecorder(self.ds, robot, self.cfg, "stack", fps=50, key_source=keys.get,
-                            log=lambda *a: None)
-        keyed_session(robot, far, leader, self.cfg, rec, keys, hz=200.0, log=lambda *a: None)
+                            log=lambda *a: None, plan=plan)
+        self.robot = robot
+        with mock.patch("real_robot.teleop.HAND_CLOSE_S", 0.0):
+            keyed_session(robot, far, leader, self.cfg, rec, keys, hz=200.0, log=lambda *a: None,
+                          hover=hover, start_holding=start_holding)
         rec.close()
         return rec
 
@@ -204,7 +222,7 @@ class TestKeyedSession(unittest.TestCase):
         self.assertGreater(len(self.ds.episodes[0]), 5)
         self.assertEqual(rec.saved, 1)
         c = self.calls
-        self.assertEqual(c[:2], [("close", "park"), ("far", "park")])  # parked at start
+        self.assertCountEqual(c[:2], [("close", "park"), ("far", "park")])  # parked at start
         i_enable, i_teach = c.index(("close", "enable")), c.index(("leader", "0xfa"))
         self.assertLess(c.index(("close", "check")), i_enable)  # motors checked first
         self.assertLess(c.index(("far", "home")), i_teach)      # homed before going limp
@@ -223,6 +241,121 @@ class TestKeyedSession(unittest.TestCase):
         self.assertEqual((rec.saved, rec.discarded), (1, 1))
         self.assertEqual(self.calls.count(("leader", "0xfa")), 2)
 
+    def test_hover_holds_between_episodes(self):
+        rec = self.run_session([" ", None] + [None] * 10 + ["\n", "q"], hover=True)
+        self.assertEqual(rec.saved, 1)
+        c = self.calls
+        self.assertNotIn(("close", "park"), c)  # never parked: q leaves the final park to keyed_main
+        self.assertCountEqual(c[:2], [("far", "hover"), ("close", "hover")])  # hovering at start
+        i_teach = c.index(("leader", "0xfa"))
+        self.assertIn(("far", "hover"), c[2:i_teach])  # hovered again before going limp
+        tail = c[c.index(("leader", "0xfc")):]
+        self.assertIn(("close", "hover"), tail)  # back to hover after the episode
+        self.assertIn(("far", "hover"), tail)
+
+    def test_start_holding_opens_then_closes_before_recording(self):
+        rec = self.run_session([" ", " ", None] + [None] * 10 + ["\n", "q"], hover=True,
+                               start_holding=True)
+        self.assertEqual(rec.saved, 1)
+        self.assertEqual(self.robot.grips[:2], [0.08, 0.0])  # opened for the object, closed on Space
+        self.assertGreater(len(self.ds.episodes[0]), 5)
+
+    def test_start_holding_q_skips_the_episode(self):
+        rec = self.run_session([" ", "q", "q"], hover=True, start_holding=True)
+        self.assertEqual(rec.saved, 0)
+        self.assertNotIn(("leader", "0xfa"), self.calls)  # never went limp
+        self.assertEqual(self.robot.grips, [0.08, 0.0])
+
+    def test_plan_records_each_prompt_in_order(self):
+        plan = [PlanItem("push the duck right"), PlanItem("put down the duck", hold=True),
+                PlanItem("push the duck left")]
+        ep = [None] * 10 + ["\n"]
+        # item 1; item 2 (Space, load, Space) discarded with r, then again; item 3; ends itself
+        script = ([" ", None] + ep + [" ", " ", None] + [None] * 10 + ["r"]
+                  + [" ", " ", None] + ep + [" ", None] + ep)
+        rec = self.run_session(script, hover=True, plan=plan)
+        self.assertEqual((rec.saved, rec.discarded), (3, 1))
+        tasks = [e[0]["task"] for e in self.ds.episodes]
+        self.assertEqual(tasks, ["push the duck right", "put down the duck", "push the duck left"])
+        self.assertTrue(rec.done())
+        self.assertEqual(self.robot.grips.count(0.08), 2)  # opened only for the held item (twice: r)
+
+    def test_arms_move_at_once(self):
+        from real_robot.teleop import at_once
+        import threading
+        both = threading.Barrier(2, timeout=2)  # each move waits for the other to start
+        at_once(both.wait, both.wait)  # one after the other would time out (BrokenBarrierError)
+
+    def test_at_once_reraises_after_both_finish(self):
+        from real_robot.teleop import at_once
+        done = []
+
+        def bad():
+            raise RuntimeError("enable failed")
+        with self.assertRaises(RuntimeError):
+            at_once(bad, lambda: (time.sleep(0.1), done.append(1)))
+        self.assertEqual(done, [1])  # the other arm's move was not abandoned
+
+    def test_drag_teach_leader_refuses_to_start(self):
+        robot = SessionArm(self.cfg, "close", self.calls)
+        far = SessionArm(self.cfg, "far", self.calls)
+        far.problems = ["arm is in drag-teach mode and ignores commands: press the teach button"]
+        leader = PiperLeader("x", sdk_factory=lambda can: TeachingArm([0] * 6, self.calls))
+        keys = ScriptedKeys([" ", "q"])
+        rec = KeyedRecorder(self.ds, robot, self.cfg, "stack", fps=50, key_source=keys.get,
+                            log=lambda *a: None)
+        msgs = []
+        keyed_session(robot, far, leader, self.cfg, rec, keys, hz=200.0, log=msgs.append, hover=True)
+        self.assertNotIn(("leader", "0xfa"), self.calls)
+        self.assertTrue(any("drag-teach" in m for m in msgs))
+
+    def test_tee_log_stamps_lines(self):
+        import io
+        import tempfile
+        from real_robot.teleop import TeeLog
+        path = tempfile.mktemp(suffix=".log")
+        out = io.StringIO()
+        tee = TeeLog(out, path)
+        tee.write("hover\nepisode 1: RE")
+        tee.write("CORDING\n")
+        tee.file.close()
+        self.assertEqual(out.getvalue(), "hover\nepisode 1: RECORDING\n")
+        lines = open(path).read().splitlines()
+        os.unlink(path)
+        self.assertEqual([l[9:] for l in lines], ["hover", "episode 1: RECORDING"])
+
+    def test_load_plan(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+            f.write("# round 2\npush the duck right||front-left, alone\n\n"
+                    "put down the duck|hold\n")
+        items = load_plan(f.name)
+        os.unlink(f.name)
+        self.assertEqual(items, [PlanItem("push the duck right", False, "front-left, alone"),
+                                 PlanItem("put down the duck", True, "")])
+
+    def test_hover_parks_to_cool_when_hot(self):
+        rec = self.run_session(["q"], hover=True, temp_c=58.0)
+        self.assertEqual(rec.saved, 0)
+        self.assertNotIn(("close", "hover"), self.calls)
+        self.assertIn(("close", "park"), self.calls)
+        self.assertIn(("far", "park"), self.calls)
+
+    def test_hover_too_hot_to_start_parks(self):
+        self.run_session([" ", "q"], hover=True, hot=True)
+        self.assertNotIn(("leader", "0xfa"), self.calls)
+        self.assertIn(("close", "park"), self.calls)  # hovering arms park to cool
+
+
+@unittest.skipIf(np is None, "numpy not installed")
+class TestHoverPose(unittest.TestCase):
+    def test_hover_inside_firmware_range_near_leader_rest_wrist(self):
+        from real_robot.piper import HOVER_J2_TO_J6
+        self.assertGreater(HOVER_J2_TO_J6[0], 0)  # J2 >= 0 and J3 <= 0: inside the firmware's range
+        self.assertLess(HOVER_J2_TO_J6[1], 0)
+        # J5 near where the far arm's handle rests on the base (~21 deg): rising from
+        # the fold barely turns the wrist toward the base
+        self.assertLess(abs(np.degrees(HOVER_J2_TO_J6[3]) - 21.0), 3.0)
 
 if __name__ == "__main__":
     unittest.main()

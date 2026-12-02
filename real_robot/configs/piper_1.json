@@ -1,9 +1,9 @@
 {
-  "_note": "Close arm (from the operator seat). cam_high: stationary camera on USB port 5.2, shared by both arms; cam_wrist: Intel RealSense D455 color stream (USB interface 1.3; depth unused), since 2026-10-13 (was a Sonix USB 2.0 camera on port 9.2). Its path follows the USB port it is plugged into.",
+  "_note": "Close arm (from the operator seat). cam_high: stationary camera on USB port 5.2, shared by both arms; cam_wrist: Orbbec Gemini 305 color stream (UVC interface 1.4, on PC port 5, listed as port 5 (USB 3) or port 9 (USB 2) since 2026-12-01 (it dropped off SuperSpeed port 5 mid-trial and came back as USB 2: same connector, cable or connector fault; hub port 6.4 dropped out with USB error -71 earlier; PC port 6 from 2026-11-24, hub port 5.4 before); depth unused), since 2026-11-19. Not by-id: two of its interfaces both claim by-id video-index0, and after a replug (2026-11-20) it pointed at a YUYV-only stream with no frames. The path follows the USB port with arm firmware S-V1.9-1 (was a RealSense D455 on port 6 from 2026-10-13, before that a Sonix USB 2.0 camera on port 9.2).",
   "extends": "piper.json",
   "arms": {"arm": "can_piper1"},
   "cameras": {
     "cam_high": "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:5.2:1.0-video-index0",
-    "cam_wrist": "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:6:1.3-video-index0"
+    "cam_wrist": "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:5:1.4-video-index0|/dev/v4l/by-path/pci-0000:00:14.0-usb-0:9:1.4-video-index0"
   }
 }

@@ -222,6 +222,8 @@ def main(argv=None) -> int:
     cfg = load_config(args.config)
     if args.speed_percent is not None:
         cfg.arm_speed_percent = args.speed_percent
+    if args.grip_effort is not None:
+        cfg.gripper_effort = args.grip_effort
     robot = make_backend(args.backend, cfg)
     robot.connect()
     out = args.log_dir or os.path.join(
@@ -278,7 +280,6 @@ def main(argv=None) -> int:
                               execute_steps=args.execute_steps,
                               log_dir=os.path.join(out, f"attempt{a}"),
                               async_infer=args.async_infer, blend_steps=args.blend_steps,
-                              blend_from=args.blend_from,
                               ensemble_steps=args.ensemble_steps, smooth_hz=args.smooth_hz,
                               stream_hz=args.stream_hz, observer=mon,
                               stop_event=_Either(done, None if (mon is None or args.jev_dry)

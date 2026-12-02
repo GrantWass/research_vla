@@ -90,6 +90,34 @@ Final numbers: `outputs/jev_lora_3d/train_report.json` when training ends.
 
 Side camera only on October: 60% (worse). Cross-object: not measurable (see LESSONS.md, data).
 
+## 7. Live, 2026-11-12: sampling and verifier selection (`004033`)
+
+Per-trial sheet `results/live_20261112_sampling.csv`; server flags `--verifier`, `--noise-scales`
+(`results/live_20261112_server.patch`).
+
+| condition | spot A | spot B |
+|---|---|---|
+| medoid best-of-4, 3 steps | hover (1) | - |
+| verifier v2 best-of-16, scales 0.5/1, 3 steps | miss (1) | **3/3 placed** |
+| plain single sample, `--noise-seed 0` | - | 0/2 (hover) |
+
+Not yet attributable to the verifier: few trials (p = 0.1), and noise, scale and step count changed with
+the selector. Its top-pick probability averaged 0.09 (uniform 0.0625). Next: random-pick ablation; see
+QUANTIZED.md for the follow-up idea.
+
+## 8. Live, 2026-11-17: quantized 016131 (`QUANTIZED.md` section 7)
+
+Sheet `results/live_20261117_quant.csv`; spot A, 1 trial each, fresh noise per call.
+
+| model | placed |
+|---|---|
+| bf16 016131, single sample | 1/1 |
+| NF4 backbone (simulated), single sample | 1/1 |
+| NF4 + QLoRA 1k, single sample | 1/1 |
+
+NF4 halves the backbone's memory (7.5 -> 4.0 GB packed) with no visible live cost at n = 1. Verifier arms
+not run: nothing failed for it to fix.
+
 ## Withdrawn
 
 - "JEV-lite 91.5% on new objects (`general_v1_eval`)": those parsed episodes were cube recordings under

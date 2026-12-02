@@ -11,11 +11,13 @@ onto the leader's pose.
 
 With --record DIR it also records demos into a new LeRobot dataset (run it
 with the LeRobot venv, in your own terminal; see real_robot/recorder.py).
-Between episodes both arms are parked, motors off. Space checks the motors
-(temperature, faults), powers both arms up and homes them; wiggle the
-leader, hold it still at home, and recording starts once the follower
-follows. Enter saves the episode, r discards it, q ends the session; each
-parks both arms again (keyed_session):
+Between episodes both arms hold a hover pose ~5 cm above the fold (motors
+on; they park to cool if a motor passes 55 C). Space checks the motors
+(temperature, faults) and moves both to the hover; hold the leader's handle
+(it goes limp), wiggle it, hold it still, and recording starts once the
+follower follows. Enter saves the episode, r discards it, q ends the
+session (both park). --park-between parks them between episodes instead
+(keyed_session):
 
   ~/lerobot_robot_piper/.venv/bin/python -m real_robot.teleop --record demos/pick_cube \\
       --task "put the cube in the cup"
@@ -27,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import signal
+import threading
 import time
 
 import numpy as np
@@ -101,9 +104,94 @@ def wait_key(keys, wanted: str, sleep=time.sleep) -> str:
         sleep(0.05)
 
 
-def park_if_on(arm, name: str, log=print) -> None:
-    """Fold, damped stop, motors off; skipped if the motors are already off."""
+def at_once(*moves) -> None:
+    """Run arm moves side by side, one thread each (every arm has its own CAN bus), so
+    both arms home / hover / park together instead of one after the other (2026-11-24).
+    Waits for all of them, even on Ctrl-C (a half-run move must not race the cleanup's
+    park), then re-raises the first error."""
+    errors = []
+
+    def run(move):
+        try:
+            move()
+        except BaseException as e:  # noqa: BLE001  reported below, in the caller's thread
+            errors.append(e)
+
+    threads = [threading.Thread(target=run, args=(m,), daemon=True) for m in moves]
+    for t in threads:
+        t.start()
+    interrupted = False
+    for t in threads:
+        while t.is_alive():
+            try:
+                t.join()
+            except KeyboardInterrupt:
+                interrupted = True
+    if interrupted:
+        raise KeyboardInterrupt
+    if errors:
+        raise errors[0]
+
+
+def park_both(robot, leader_arm, log=print) -> None:
+    """park_if_on for both arms at once."""
+    at_once(lambda: park_if_on(robot, "close arm", log), lambda: park_if_on(leader_arm, "far arm", log))
+
+
+class TeeLog:
+    """sys.stdout that also appends every line, time-stamped, to a file: the session's
+    messages survive the terminal, so a stuck arm can be looked into afterwards (2026-11-24)."""
+
+    def __init__(self, stream, path: str):
+        self.stream, self.file, self.at_line_start = stream, open(path, "a", buffering=1), True
+
+    def write(self, text: str) -> int:
+        self.stream.write(text)
+        for part in text.splitlines(keepends=True):
+            if self.at_line_start and part.strip():
+                self.file.write(time.strftime("%H:%M:%S "))
+            self.file.write(part)
+            self.at_line_start = part.endswith("\n")
+        return len(text)
+
+    def flush(self) -> None:
+        self.stream.flush()
+        self.file.flush()
+
+    def isatty(self) -> bool:
+        return self.stream.isatty()
+
+    def fileno(self) -> int:
+        return self.stream.fileno()
+
+
+def arm_report(arm, name: str) -> str:
+    """One line on an arm's state for the session log: joints, control mode, status,
+    motors, faults. Never raises (it runs while cleaning up)."""
     try:
+        q = np.degrees(arm.get_joint_state()[:6]).round(1)
+        st = arm.arms[next(iter(arm.arms))].GetArmStatus().arm_status
+        val = lambda v: getattr(v, "value", v)  # noqa: E731
+        faults = [f"J{m['joint']} {','.join(m['faults'])}" for m in arm.motor_health() if m["faults"]]
+        return (f"{name}: joints {q}, ctrl_mode 0x{val(st.ctrl_mode):x}, status 0x{val(st.arm_status):x}, "
+                f"err 0x{val(st.err_code):x}, motors {'on' if arm.motors_on() else 'OFF'}, "
+                f"hottest {arm.max_motor_c():.0f} C, faults {faults or 'none'}"
+                + "".join(f"; {p}" for p in arm.control_problems()))
+    except Exception as e:  # noqa: BLE001
+        return f"{name}: state unreadable ({e!r})"
+
+
+def park_if_on(arm, name: str, log=print) -> None:
+    """Fold, damped stop, motors off; skipped if the motors are already off (then warn
+    if the arm was left out of the fold: the session's end found the close arm off,
+    reaching over the table, 2026-11-24)."""
+    try:
+        if not arm.motors_on():
+            q = arm.get_joint_state()
+            if np.max(np.abs(np.degrees(q[1:3]))) > 15:
+                log(f"WARNING: the {name} has its motors off away from the fold (deg "
+                    f"{np.degrees(q[:6]).round(0)}): not moving it. When clear: "
+                    f"python -m real_robot.arm hover --arms N --yes, then make park")
         if arm.motors_on():
             log(f"parking the {name} (motors off)")
             arm.park(log=lambda *a: None)
@@ -111,8 +199,66 @@ def park_if_on(arm, name: str, log=print) -> None:
         log(f"parking the {name} failed ({e}); run `make park`")
 
 
+# --start-holding: how wide the close arm's gripper opens for the operator to put the
+# object between its jaws, and how long the close takes before recording starts.
+HAND_OPEN_M = 0.08
+HAND_CLOSE_S = 1.5
+
+
+def hand_object(robot, keys, log=print, sleep=time.sleep) -> bool:
+    """--start-holding, before an episode: open the close arm's gripper at the hover,
+    the operator puts the object between its jaws by hand, Space closes it (q cancels).
+    The demo then starts holding the object, which the place skills never show
+    (the voice agent's retries start that way, 2026-11-24). True if it closed."""
+    q = robot.get_joint_state().copy()
+    q[6] = HAND_OPEN_M
+    robot.command_joints(q)
+    log("PUT THE OBJECT between the close arm's jaws, hold it there, then Space "
+        "(q: no episode)")
+    if wait_key(keys, " qQ") in "qQ":
+        q[6] = 0.0
+        robot.command_joints(q)
+        return False
+    q[6] = 0.0
+    robot.command_joints(q)
+    sleep(HAND_CLOSE_S)
+    width = robot.get_joint_state()[6] * 1000
+    log(f"gripper closed at {width:.0f} mm"
+        + ("  (nothing in the jaws? r discards the episode)" if width < 10 else ""))
+    return True
+
+
+# Hover mode: hottest motor/driver at which both arms park to cool instead of
+# holding the hover (sessions refuse to start above MAX_MOTOR_C, 60).
+HOVER_COOL_C = 55.0
+
+
+def hover_or_park(robot, leader_arm, log=print) -> bool:
+    """Between episodes in hover mode: both arms powered at the hover pose, or
+    parked (motors off) if a motor is over HOVER_COOL_C or the move fails.
+    Returns True if they hover."""
+    try:
+        hot = max(robot.max_motor_c(), leader_arm.max_motor_c())
+        if hot > HOVER_COOL_C:
+            log(f"a motor is at {hot:.0f} C (over {HOVER_COOL_C:.0f}): parking both to cool; "
+                f"`make status` shows the temperatures, Space hovers again")
+        else:
+            def up(arm, order):
+                if not arm.motors_on():
+                    arm.enable()
+                arm.hover(log=lambda *a: None, order=order)
+            # the leader keeps the wrist-first fold staging (its handle vs the base, 2026-11-19)
+            at_once(lambda: up(leader_arm, "fold"), lambda: up(robot, "proximal"))
+            return True
+    except Exception as e:  # noqa: BLE001  report, then park: never leave them half-moved
+        log(f"hover failed ({e}); parking both")
+    park_both(robot, leader_arm, log)
+    return False
+
+
 def keyed_session(robot, leader_arm, leader, cfg, recorder, keys, hz: float,
-                  wait_s: float = 120.0, log=print) -> None:
+                  wait_s: float = 120.0, log=print, hover: bool = False,
+                  start_holding: bool = False) -> None:
     """Record episodes with both arms parked, motors off, between them.
 
     Space: motor check (temperature, faults), power up, home both, far arm
@@ -120,27 +266,68 @@ def keyed_session(robot, leader_arm, leader, cfg, recorder, keys, hz: float,
     ends on Enter / r / q (or an error); then the far arm leaves teaching
     mode and both park while the episode saves in the background. Idle
     arms holding the fold heated the close arm's J5 to 67 C (2026-10-15).
+
+    hover=True: episodes start and end at the hover pose (~5 cm above the
+    fold) and both arms hold it, motors on, between episodes, so the
+    leader's handle stays clear of its base and easy to grab. They park
+    to cool when a motor passes HOVER_COOL_C (hover_or_park).
+
+    start_holding=True: after the hover, hand_object() opens the close arm's
+    gripper for the operator to put the object in, and closes it on Space, so
+    every episode starts holding something. With a plan (recorder.plan, teleop
+    --plan), each episode's prompt and layout note are shown before its Space,
+    and only items marked hold start holding.
     """
     from .piper import MotorsTooHot
 
-    park_if_on(robot, "close arm", log)
-    park_if_on(leader_arm, "far arm", log)
+    def settle() -> bool:  # between episodes: True if the arms hover
+        if hover:
+            return hover_or_park(robot, leader_arm, log)
+        park_both(robot, leader_arm, log)
+        return False
+
+    hovering = settle()
     while not recorder.done():
-        log(f"\nREADY: arms parked. {KEY_HELP}")
+        item = recorder.next_item() if hasattr(recorder, "next_item") else None
+        holding = start_holding or bool(item and item.hold)
+        if item is not None:
+            n = len(recorder.plan)
+            log(f"\n=== NEXT {recorder.queued + 1}/{n}: '{item.task}'"
+                + ("  [STARTS HOLDING: Space opens the gripper]" if item.hold else ""))
+            if item.note:
+                log(f"    set up: {item.note}")
+        if hovering:
+            log(f"\nREADY: arms hovering. Hold the far arm's handle (it goes limp on Space). {KEY_HELP}")
+        else:
+            log(f"\nREADY: arms parked. {KEY_HELP}")
         if wait_key(keys, " qQ") in "qQ":
             break
+        stuck = leader_arm.control_problems() + robot.control_problems()
+        if stuck:
+            log("NOT STARTING: " + "; ".join(stuck) + ". Then Space")
+            continue
         try:
             robot.check_motors(log=log)
             leader_arm.check_motors(log=log)
         except MotorsTooHot as e:
             log(f"NOT STARTING, motors need to cool: {e}. Check `make status`; Space to try again")
+            if hovering:
+                park_both(robot, leader_arm, log)
+                hovering = False
             continue
         try:
             log("powering up and homing both arms")
             robot.enable()
             leader_arm.enable()
-            leader_arm.home(log=lambda *a: None)
-            robot.home(log=lambda *a: None)
+            if hover:
+                at_once(lambda: leader_arm.hover(log=lambda *a: None, order="fold"),
+                        lambda: robot.hover(log=lambda *a: None))
+            else:
+                at_once(lambda: leader_arm.home(log=lambda *a: None),
+                        lambda: robot.home(log=lambda *a: None))
+            if holding and not hand_object(robot, keys, log):
+                log("no episode: the gripper was not loaded")
+                continue
             leader.teach()
             recorder.wait_for_save()
             recorder.begin()
@@ -162,8 +349,7 @@ def keyed_session(robot, leader_arm, leader, cfg, recorder, keys, hz: float,
                 leader_arm.enable()  # after teaching mode: hold, so park can fold it
             except RuntimeError as e:
                 log(f"far arm: {e}")
-            park_if_on(robot, "close arm", log)
-            park_if_on(leader_arm, "far arm", log)
+            hovering = settle()
 
 
 def main(argv=None) -> int:
@@ -192,17 +378,39 @@ def main(argv=None) -> int:
     rec.add_argument("--fps", type=int, default=30)
     rec.add_argument("--leader-config", default="real_robot/configs/piper_2.json",
                      help="leader arm config, for homing it")
+    rec.add_argument("--park-between", action="store_true",
+                     help="park both arms (motors off) between episodes and start each from the "
+                          "fold, instead of holding the hover pose (keyed_session)")
+    rec.add_argument("--plan", metavar="FILE",
+                     help="one episode per line, 'instruction|hold|note' (recorder.load_plan): "
+                          "a session of different prompts in order; replaces --task/--episodes")
+    rec.add_argument("--plan-skip", type=int, default=0,
+                     help="with --plan: skip the first N lines (already recorded)")
+    rec.add_argument("--start-holding", action="store_true",
+                     help="before each episode open the close arm's gripper, put the object "
+                          "in by hand, Space closes it: demos that start holding something")
     rec.add_argument("--no-home", action="store_true",
                      help="don't move both arms home before and after the session")
     args = ap.parse_args(argv)
-    if args.record and not args.task:
-        ap.error("--record needs --task")
+    if args.record and not (args.task or args.plan):
+        ap.error("--record needs --task or --plan")
+    plan = None
+    if args.plan:
+        if args.episode_seconds is not None:
+            ap.error("--plan works with the keys, not --episode-seconds")
+        from .recorder import load_plan
 
-    # A SIGTERM (e.g. from `timeout` or kill) must still run the cleanup below:
-    # hold the follower and take the leader out of teaching mode.
+        plan = load_plan(args.plan)[args.plan_skip:]
+        if not plan:
+            ap.error(f"--plan-skip {args.plan_skip}: nothing left in {args.plan}")
+    args.plan_items = plan
+
+    # A SIGTERM (e.g. from `timeout` or kill) or SIGHUP (terminal closed) must still run
+    # the cleanup below: hold the follower and take the leader out of teaching mode.
     def _stop(signum, frame):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGHUP, _stop)
 
     leader = PiperLeader(args.leader)
     if args.restore_leader:
@@ -230,8 +438,7 @@ def main(argv=None) -> int:
         print("moving both arms home")
         leader_arm = PiperBackend(load_config(args.leader_config), cameras=NoCameras())
         leader_arm.connect()
-        leader_arm.home()
-        robot.home()
+        at_once(leader_arm.home, robot.home)
     leader.connect()
     if args.record:
         recorder = DemoRecorder(dataset, robot, cfg, args.task, fps=args.fps,
@@ -251,8 +458,7 @@ def main(argv=None) -> int:
         if home:
             print("moving both arms home")
             try:
-                robot.home()
-                leader_arm.home()
+                at_once(robot.home, leader_arm.home)
             except Exception as e:  # noqa: BLE001  report; the arms hold where they are
                 print(f"homing failed ({e}); the arms hold where they are")
         robot.close()
@@ -267,6 +473,11 @@ def keyed_main(args, cfg, leader, dataset, keys) -> int:
     """make record: keyed_session, then park both arms, motors off."""
     from .recorder import KeyedRecorder
 
+    import sys
+
+    log_path = args.record.rstrip("/") + ".log"
+    sys.stdout = TeeLog(sys.stdout, log_path)
+    print(f"session log: {log_path}")
     robot = PiperBackend(cfg)
     leader_arm = PiperBackend(load_config(args.leader_config), cameras=NoCameras())
     recorder = None
@@ -275,11 +486,16 @@ def keyed_main(args, cfg, leader, dataset, keys) -> int:
         robot.connect(enable=False)
         leader_arm.connect(enable=False)
         leader.arm.ConnectPort()
+        plan = getattr(args, "plan_items", None)
         recorder = KeyedRecorder(dataset, robot, cfg, args.task, fps=args.fps,
                                  key_source=keys.get, episodes=args.episodes,
-                                 max_episode_s=args.max_episode_seconds)
-        print(f"task '{args.task}', dataset {args.record}")
-        keyed_session(robot, leader_arm, leader, cfg, recorder, keys, args.hz)
+                                 max_episode_s=args.max_episode_seconds, plan=plan)
+        if plan:
+            print(f"plan: {len(plan)} episodes from {args.plan}, dataset {args.record}")
+        else:
+            print(f"task '{args.task}', dataset {args.record}")
+        keyed_session(robot, leader_arm, leader, cfg, recorder, keys, args.hz,
+                      hover=not args.park_between, start_holding=args.start_holding)
     except KeyboardInterrupt:
         status = "interrupted"
     except Exception as e:  # noqa: BLE001  stop, park, keep what is saved
@@ -288,9 +504,10 @@ def keyed_main(args, cfg, leader, dataset, keys) -> int:
     finally:
         keys.close()  # give the terminal back
         saved = recorder.close() if recorder is not None else 0
+        print("arms at the end: " + arm_report(robot, "close arm") + " | "
+              + arm_report(leader_arm, "far arm"))
         leader.restore_follower_mode()
-        park_if_on(robot, "close arm")
-        park_if_on(leader_arm, "far arm")
+        park_both(robot, leader_arm)
         robot.close()
     print({"status": status, "episodes_saved": saved, "dataset": args.record})
     return 0 if status in ("ok", "interrupted") else 2

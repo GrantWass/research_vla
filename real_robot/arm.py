@@ -169,6 +169,18 @@ def home(args) -> int:
     return 0
 
 
+def hover(args) -> int:
+    """The recording start/end pose (HOVER_J2_TO_J6): every generalist skill starts there."""
+    if not _confirm(args, f"Move arm(s) {args.arms} to the hover pose"):
+        return 1
+    for n in args.arms:
+        robot = _connect(n, passive=False)
+        robot.hover(log=lambda *a: None)
+        print(f"arm {n}: hover at deg {_deg(robot.get_joint_state())} (holding, motors on)")
+        robot.hold()
+    return 0
+
+
 def park(args) -> int:
     if not _confirm(args, f"Fold arm(s) {args.arms}, face the table and power down"):
         return 1
@@ -195,6 +207,7 @@ def main(argv=None) -> int:
     arms_arg(p)
     p.add_argument("--out", help="directory (default verify/snapshots/<time>)")
     for name, helptext in (("home", "fold, turn the base to face the table; motors stay on"),
+                           ("hover", "staged move to the hover pose (demo start); motors stay on"),
                            ("park", "home, then damped stop and power down")):
         p = sub.add_parser(name, help=helptext)
         arms_arg(p)
@@ -215,7 +228,7 @@ def main(argv=None) -> int:
             argv[i:i + 2] = [f"{a}={argv[i + 1]}", ""]
     args = ap.parse_args([a for a in argv if a != ""])
     return {"status": status, "snapshot": snapshot, "move": move,
-            "home": home, "park": park}[args.cmd](args)
+            "home": home, "hover": hover, "park": park}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -28,6 +28,8 @@ REGISTRY_NAME = "piper_relative_actions"
 def to_relative(action, state, joints: int = JOINTS):
     """(..., T, A) chunk minus the (..., S) state on the first `joints` dims."""
     out = action.clone() if hasattr(action, "clone") else np.array(action, copy=True)
+    if state.ndim == action.ndim:  # (B, n_obs, S) from policies with an obs time axis (SmolVLA): latest obs
+        state = state[..., -1, :]
     out[..., :joints] -= state[..., None, :joints]
     return out
 
@@ -35,6 +37,8 @@ def to_relative(action, state, joints: int = JOINTS):
 def to_absolute(action, state, joints: int = JOINTS):
     """Inverse of to_relative."""
     out = action.clone() if hasattr(action, "clone") else np.array(action, copy=True)
+    if state.ndim == action.ndim:
+        state = state[..., -1, :]
     out[..., :joints] += state[..., None, :joints]
     return out
 

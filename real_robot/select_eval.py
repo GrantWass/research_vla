@@ -6,13 +6,15 @@ from lerobot.datasets.lerobot_dataset import LeRobotDataset
 from real_robot.jevlite import JevLite
 from real_robot.verifier import dist, chunk_feat, load
 
-z = np.load("outputs/verifier/samples_004033.npz", allow_pickle=True)
+SAMPLES = sys.argv[1] if len(sys.argv) > 1 else "outputs/verifier/samples_004033.npz"
+OUT = sys.argv[2] if len(sys.argv) > 2 else "outputs/verifier/select_eval.json"
+z = np.load(SAMPLES, allow_pickle=True)
 meta = json.loads(str(z["meta"])); C, demo, state = z["cands"], z["demo"], z["state"]
 Fn, I, Sn, N = C.shape[:4]
 scales = meta["scales"]
 ds = LeRobotDataset(repo_id="cube_grid_all_pi05", root="demos/cube_grid_all_pi05")
 lite = JevLite("outputs/jevlite/model_dinos_g4_aug")
-ver = load("outputs/verifier/v2")
+ver = load(os.environ.get("VERIFIER", "outputs/verifier/v2"))  # VERIFIER=<dir> scores with another head (v3)
 P = []
 X = []
 for it in meta["items"]:
@@ -54,6 +56,10 @@ def run(sel_I, sel_S, n, method):
                 s = ver(torch.tensor(X[k:k+1], device="cuda"), torch.tensor(state[k:k+1], device="cuda"),
                         torch.tensor(cf[None], device="cuda"))[0].cpu().numpy()
             b = pool[s.argmax()]
+        elif "random" in method:
+            b = pool[np.random.default_rng(k).integers(len(pool))]
+        elif "oracle" in method:
+            b = pool[d[pool].argmin()]
         else:
             b = pool[0]
         out_d.append(d[b]); out_close.append(closes[b])
@@ -65,9 +71,10 @@ def run(sel_I, sel_S, n, method):
 allI = np.ones(I, bool); main = np.zeros(I, bool); main[0] = True
 rep = {}
 for sname, ss in {"s0.5": [0], "s0.5+1": [0, 1], "all": [0, 1, 2, 3]}.items():
+    ss = [i for i in ss if i < Sn]
     sm = np.zeros(Sn, bool); sm[ss] = True
     for iname, im_ in {"main": main, "allinstr": allI}.items():
-        for m in ("single", "medoid", "verifier", "gate_medoid", "gate_verifier"):
+        for m in ("single", "random", "oracle", "medoid", "verifier", "gate_medoid", "gate_verifier"):
             n = 1 if m == "single" else N
             if m == "single" and (iname != "main" or sname != "s0.5+1"):
                 continue
@@ -77,4 +84,4 @@ for sname, ss in {"s0.5": [0], "s0.5+1": [0, 1], "all": [0, 1, 2, 3]}.items():
             rep[f"{m}|{iname}|{sname}"] = run(im_, sm, n, m)
 for k, v in rep.items():
     print(k, v)
-json.dump(rep, open("outputs/verifier/select_eval.json", "w"), indent=1)
+json.dump(rep, open(OUT, "w"), indent=1)

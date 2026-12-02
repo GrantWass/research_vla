@@ -19,6 +19,8 @@ Needs the LeRobot venv (requirements/lerobot.txt); see docs/robot.md.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import os
 import threading
 import time
@@ -238,6 +240,34 @@ KEY_HELP = ("Space = power up both arms and record an episode | Enter = end + sa
             "r = discard | q = end the session")
 
 
+@dataclass
+class PlanItem:
+    """One planned episode: its instruction, whether it starts holding the object
+    (teleop.hand_object), and a layout note shown before it."""
+    task: str
+    hold: bool = False
+    note: str = ""
+
+
+def load_plan(path: str) -> list[PlanItem]:
+    """A plan file: one episode per line, `instruction|hold|note` (hold: "hold" or
+    empty; note optional); blank lines and # comments skipped."""
+    items = []
+    with open(path) as f:
+        lines = f.read().splitlines()
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        task, hold, note = (line.split("|") + ["", ""])[:3]
+        if hold.strip() not in ("", "hold"):
+            raise ValueError(f"{path}: hold field must be 'hold' or empty: {line!r}")
+        items.append(PlanItem(task.strip(), hold.strip() == "hold", note.strip()))
+    if not items:
+        raise ValueError(f"{path}: no episodes")
+    return items
+
+
 class KeyedRecorder(DemoRecorder):
     """One operator-driven episode per teleop() call; keys from key_source()
     (e.g. KeyReader.get).
@@ -249,12 +279,19 @@ class KeyedRecorder(DemoRecorder):
     episode: the hook returns True and teleop() returns, so the caller can
     park the arms. Space (power up, next episode) is the caller's: see
     teleop.keyed_session. episodes > 0: done() once that many are saved.
+
+    plan: one PlanItem per episode, in order (teleop --plan): each episode
+    records its own instruction, and done() once all are saved. A discarded
+    episode keeps its place, so the next Space repeats the same item.
     """
 
     def __init__(self, dataset, robot, cfg: RobotConfig, task: str, *, fps: int,
                  key_source, episodes: int = 0, max_episode_s: float = 180.0,
-                 clock=time.monotonic, log=print):
+                 clock=time.monotonic, log=print, plan: list | None = None):
         self.ds, self.robot, self.cfg, self.task = dataset, robot, cfg, task
+        self.plan = plan
+        if plan:
+            episodes, self.task = len(plan), plan[0].task
         self.period, self.episodes, self.max_episode_s = 1.0 / fps, episodes, max_episode_s
         self.key_source, self.clock, self.log = key_source, clock, log
         self.saved = self.discarded = self.queued = 0
@@ -269,10 +306,19 @@ class KeyedRecorder(DemoRecorder):
             raise RuntimeError("begin() while the last episode is still saving")
         while self.key_source() is not None:  # keys pressed before following
             pass
+        if self.plan:
+            self.task = self.plan[self.queued].task
         now = self.clock()
         self.recording, self.started, self.next_frame = True, now, now
         self.frames_in_episode = 0
-        self.log(f"episode {self.queued + 1}: RECORDING (Enter = save, r = discard, q = quit)")
+        self.log(f"episode {self.queued + 1}: RECORDING '{self.task}' "
+                 f"(Enter = save, r = discard, q = quit)")
+
+    def next_item(self):
+        """The plan item the next episode records (None without a plan, or when done)."""
+        if self.plan and self.queued < len(self.plan):
+            return self.plan[self.queued]
+        return None
 
     def done(self) -> bool:
         return self.quit or bool(self.episodes and self.queued >= self.episodes)

@@ -29,14 +29,65 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import asdict
+
+from real_robot.rig import setting
 
 from . import skills
 from .brain import CODE_MODEL, MODEL, ClaudeBrain, ClaudeCodeBrain, Plan, RouterBrain, ScriptedBrain
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LEROBOT_PY = os.environ.get("LEROBOT_PY", os.path.expanduser("~/lerobot_robot_piper/.venv/bin/python"))
+LEROBOT_PY = setting("LEROBOT_PY")  # env, then rig.env (NEW_MACHINE.md), then ~/lerobot_robot_piper/.venv
+EXAMPLES = ["pick up the duck", "put the orange in the bowl", "push the cube left"]  # shown at the start
+
+
+class Say:
+    """Terminal output. Default: short plain lines (simple=None hides the line); --verbose: every
+    detail (the `detail` text, plus the runner's output). note(): detail shown dimmed by default."""
+
+    simple_mode = True
+
+    def __call__(self, detail: str | None, simple: str | None = None) -> None:
+        text = simple if self.simple_mode else detail
+        if text is not None:
+            print(text)
+
+    def note(self, text: str) -> None:
+        print(f"\033[2m{text}\033[0m" if self.simple_mode else text)
+
+
+say = Say()
+
+
+class Spinner:
+    """Redraws one line while the arm works ("Doing: pick up the orange ⠹ 12 s") instead of printing a growing row."""
+
+    FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+
+    def __init__(self, label: str, on: bool = True):
+        self.label, self.on = label, on
+
+    def __enter__(self):
+        if self.on:
+            self.t0, self.stop = time.time(), threading.Event()
+            self.thread = threading.Thread(target=self._tick, daemon=True)
+            self.thread.start()
+        return self
+
+    def _tick(self):
+        k = 0
+        while not self.stop.wait(0.1 if k else 0):
+            print(f"\r{self.label} {self.FRAMES[k % len(self.FRAMES)]} {time.time() - self.t0:.0f} s ",
+                  end="", flush=True)
+            k += 1
+
+    def __exit__(self, *exc):
+        if self.on:
+            self.stop.set()
+            self.thread.join()
+            print(f"\r{self.label} ({time.time() - self.t0:.0f} s)\033[K")
 
 
 class Robot:
@@ -122,21 +173,26 @@ class Robot:
 
 def release(robot, log, why: str, grip_mm: float) -> dict:
     """Live: open the gripper where it is (at the hover), let the object drop, close it."""
-    print(f"  opening the gripper to drop what it holds ({why})")
+    say(f"  opening the gripper to drop what it holds ({why})", "Opening the gripper first...")
     out = robot.release()
     log("release", {"why": why, "gripper_mm": grip_mm, "out": out})
     return robot.snapshot("released")
 
 
-def move_to_hover(robot, log, why: str) -> dict:
+def move_to_hover(robot, log, why: str, simple: str = "Moving back to the start position...") -> dict:
     """Live: staged move back to the hover (robot.hover), then a fresh snapshot."""
-    print(f"  moving the arm back to the hover ({why})")
+    say(f"  moving the arm back to the hover ({why})", simple)
     out = robot.hover()
     log("hover", {"why": why, "out": out})
     return robot.snapshot("hover")
 
 
 def show_plan(plan: Plan) -> None:
+    if say.simple_mode:
+        steps = [s["prompt"] for s in plan.subtasks]
+        if len(steps) > 1:
+            say(None, "Plan: " + ", then ".join(steps))
+        return
     if plan.say:
         print(f"Claude: {plan.say}")
     for i, s in enumerate(plan.subtasks, 1):
@@ -149,12 +205,12 @@ def run_command(command: str, brain, robot: Robot, args, log) -> str:
     snap = robot.snapshot("start")
     dev = snap.get("hover_dev_deg")
     if args.live and args.auto_hover and dev is not None and dev > args.max_start_dev:
-        snap = move_to_hover(robot, log, f"{dev:.0f} deg away at the start")
+        snap = move_to_hover(robot, log, f"{dev:.0f} deg away at the start", "Moving to the start position...")
     start = snap
     plan = brain.plan(command, snap)
     log("plan", asdict(plan))
     if plan.question:
-        print(f"Claude asks: {plan.question}")
+        ask(plan.question)
         return "question"
     show_plan(plan)
     if not plan.subtasks:
@@ -175,10 +231,10 @@ def run_command(command: str, brain, robot: Robot, args, log) -> str:
             if args.live and args.auto_hover:
                 snap = move_to_hover(robot, log, f"{dev:.0f} deg away")
             elif args.live:
-                print(f"  {msg}. Stopping.")
+                say(f"  {msg}. Stopping.", "The arm is away from the start position. Stopping.")
                 log("stop", {"reason": "off_hover", "hover_dev_deg": dev})
                 return "stopped"
-            print(f"  warning: {msg} (dry run, continuing)")
+            say(f"  warning: {msg} (dry run, continuing)")
         grip = snap.get("gripper_mm")
         prev = history[-1]["prompt"] if history else None  # on a retry: this same prompt
         if grip is not None and grip > args.release_mm and not skills.may_start_holding(prompt, prev):
@@ -192,21 +248,26 @@ def run_command(command: str, brain, robot: Robot, args, log) -> str:
                 history.append({"prompt": "(agent) opened the gripper at the hover", "run": "release",
                                 "success": True, "observation": why + "; dropped what it held"})
             elif args.live:
-                print(f"  {why}: the skill needs an empty gripper. Stopping.")
+                say(f"  {why}: the skill needs an empty gripper. Stopping.",
+                    "The gripper is holding something. Stopping.")
                 log("stop", {"reason": "holding", "gripper_mm": grip})
                 return "stopped"
             else:
-                print(f"  warning: {why}; live it would be dropped first (dry run, continuing)")
+                say(f"  warning: {why}; live it would be dropped first (dry run, continuing)")
         runs += 1
-        print(f"> {i + 1}/{len(plan.subtasks)}: {prompt}" + (" (retry)" if tries else ""))
+        n = len(plan.subtasks)
+        label = ("Retrying: " if tries else f"Step {i + 1}/{n}: " if n > 1 else "Doing: ") + prompt
+        say(f"> {i + 1}/{n}: {prompt}" + (" (retry)" if tries else ""))
         t0 = time.time()
-        run = robot.subtask(prompt, runs, tries)
-        print(f"  run: {run['status']} in {time.time() - t0:.0f} s")
+        with Spinner(label, on=say.simple_mode):
+            run = robot.subtask(prompt, runs, tries)
+        say(f"  run: {run['status']} in {time.time() - t0:.0f} s")
         after = robot.snapshot(f"after{runs:02d}")
         v = brain.check(command, plan, i, snap, after, run, history)
-        print(f"  check: {'ok' if v.success else 'not done'}: {v.observation} -> {v.next}")
+        say(f"  check: {'ok' if v.success else 'not done'}: {v.observation} -> {v.next}",
+            None if v.success else "  That didn't work.")
         if v.say:
-            print(f"Claude: {v.say}")
+            say(f"Claude: {v.say}")
         history.append({"prompt": prompt, "run": run["status"], "success": v.success,
                         "observation": v.observation})
         log("step", {"prompt": prompt, "run": run, "verdict": asdict(v)})
@@ -217,10 +278,11 @@ def run_command(command: str, brain, robot: Robot, args, log) -> str:
             tries += 1
         elif v.next == "replan" and replans < args.replans:
             replans += 1
+            say(None, "Making a new plan...")
             plan = brain.plan(command, snap, history)
             log("replan", asdict(plan))
             if plan.question:
-                print(f"Claude asks: {plan.question}")
+                ask(plan.question)
                 return "question"
             show_plan(plan)
             if not args.yes and input("Run the new plan? [Enter = yes, n = no] ").strip().lower() \
@@ -228,15 +290,16 @@ def run_command(command: str, brain, robot: Robot, args, log) -> str:
                 return "declined"
             i, tries = 0, 0
         else:
-            print("stopping this command")
+            say("stopping this command", "Stopped.")
             return "stopped"
     if not history:
         return "done"
     f = brain.final(command, start, snap, history)
     log("final", asdict(f))
-    print(f"final check: {'DONE' if f.done else 'NOT DONE'}: {f.observation}")
+    say(f"final check: {'DONE' if f.done else 'NOT DONE'}: {f.observation}",
+        "Done." if f.done else "Not done.")
     if f.say:
-        print(f"Claude: {f.say}")
+        say(f"Claude: {f.say}")
     if not f.done:
         return "not_done"
     # Done: back to the hover (the home pose every demo starts and ends at), so the arm
@@ -244,8 +307,16 @@ def run_command(command: str, brain, robot: Robot, args, log) -> str:
     dev = snap.get("hover_dev_deg")
     if args.live and args.auto_hover and (dev is None or dev > args.home_dev):
         move_to_hover(robot, log, "task done, going home" if dev is None
-                      else f"task done, {dev:.0f} deg from home")
+                      else f"task done, {dev:.0f} deg from home", "Returning to the start position...")
     return "done"
+
+
+def ask(question: str) -> None:
+    """A question back (Claude), or the router with no fallback saying it can't map the command."""
+    if question.startswith("Couldn't map"):
+        say(question, f'Sorry, I don\'t know that command. Try something like "{EXAMPLES[0]}".')
+    else:
+        say(f"Claude asks: {question}", f"Question: {question}")
 
 
 # A server started on a socket path unlinks whatever is there, so the generalist
@@ -271,8 +342,8 @@ def build_parser() -> argparse.ArgumentParser:
                                                    f"API default {MODEL})")
     ap.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
     ap.add_argument("--voice", action="store_true", help="speak commands (push to talk, Whisper)")
-    ap.add_argument("--mic", help="PulseAudio input for --voice (python -m voice_agent.speech --list)")
-    ap.add_argument("--whisper-model", default="small.en")
+    ap.add_argument("--mic", default=setting("MIC") or None, help="PulseAudio input for --voice (python -m voice_agent.speech --list)")
+    ap.add_argument("--whisper-model", default=setting("WHISPER_MODEL"))
     ap.add_argument("--no-auto-hover", dest="auto_hover", action="store_false",
                     help="live: stop instead of moving an arm that is off the hover back to it")
     ap.add_argument("--backend", default="piper", choices=["piper", "mock"])
@@ -301,12 +372,14 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--retries", type=int, default=1, help="per subtask")
     ap.add_argument("--replans", type=int, default=2, help="per command")
     ap.add_argument("--log-root", default=os.path.join(REPO, "voice_agent", "logs"))
-    ap.add_argument("-v", "--verbose", action="store_true", help="echo the runner's output")
+    ap.add_argument("-v", "--verbose", action="store_true",
+                    help="show every detail (plans, checks, timings, the runner's output); default: short lines")
     return ap
 
 
 def main(argv=None, brain=None, robot_cls=Robot) -> int:
     args = build_parser().parse_args(argv)
+    say.simple_mode = not args.verbose
     if brain is None:
         brain = {"claude": lambda: ClaudeBrain(args.model or MODEL, args.effort),
                  "claude-code": lambda: ClaudeCodeBrain(args.model, args.effort),
@@ -315,7 +388,8 @@ def main(argv=None, brain=None, robot_cls=Robot) -> int:
                      None if args.router_fallback == "none" else
                      (ClaudeBrain(args.model or MODEL, args.effort) if args.router_fallback == "claude"
                       else ClaudeCodeBrain(args.model, args.effort)),
-                     check_with_fallback=args.router_check)}[args.brain]()
+                     check_with_fallback=args.router_check,
+                     log=print if args.verbose else (lambda *_: None))}[args.brain]()
     ears = None
     if args.voice and not args.text:
         from . import speech
@@ -324,32 +398,38 @@ def main(argv=None, brain=None, robot_cls=Robot) -> int:
         stt = speech.Transcriber(args.whisper_model)
         ears = (speech.PushToTalk(args.mic), stt)
     model = getattr(brain, "model", None)
-    print(f"voice agent: brain {args.brain}" + (f" ({model}, effort {args.effort})" if args.brain != "scripted" else "")
+    say.note(f"voice agent: brain {args.brain}" + (f" ({model}, effort {args.effort})" if args.brain != "scripted" else "")
           + f", {'LIVE' if args.live else 'dry run (arm does not move)'}"
           + (", no confirmations" if args.yes else "")
           + (f", voice (whisper {args.whisper_model} on {ears[1].device})" if ears else "")
           + f", checkpoint {args.ckpt}")
+    say(None, ("Robot ready" if args.live else "Robot ready (dry run: the arm will not move)")
+        + ". Try: " + ", ".join(f'"{e}"' for e in EXAMPLES))
 
     while True:
         if args.text:
             command = args.text
         elif ears:
             try:
-                kind, val = ears[0].listen("\n[Enter] to talk, or type a command (q quits)> ")
+                kind, val = (ears[0].listen("\nPress Enter to speak (or type a command, q to quit): ",
+                                            "Listening... press Enter to finish. ")
+                             if say.simple_mode else ears[0].listen("\n[Enter] to talk, or type a command (q quits)> "))
             except RuntimeError as e:
-                print(f"  {e}")
+                say(f"  {e}", "No sound recorded. Check the microphone and try again.")
                 continue
             if kind == "quit":
                 return 0
             if kind == "audio":
                 t0 = time.time()
                 val = ears[1](val)
-                print(f"  heard: \"{val}\" ({time.time() - t0:.1f} s)")
+                say(f"  heard: \"{val}\" ({time.time() - t0:.1f} s)", f'Heard: "{val}"' if val else
+                    "Didn't catch that. Try again.")
                 if not val:
                     continue
             command = val
         else:
-            command = input("\ncommand (empty to quit)> ").strip()
+            command = input("\nType a command (empty to quit): " if say.simple_mode
+                            else "\ncommand (empty to quit)> ").strip()
         if not command:
             return 0
         log_dir = os.path.join(args.log_root, time.strftime("%Y%m%d-%H%M%S"))
@@ -366,12 +446,13 @@ def main(argv=None, brain=None, robot_cls=Robot) -> int:
             outcome = run_command(command, brain, robot_cls(args, log_dir), args, log)
         except KeyboardInterrupt:
             outcome = "interrupted"
-            print("\ninterrupted: the arm holds where it stopped")
+            say("\ninterrupted: the arm holds where it stopped", "\nStopped. The arm is holding its position.")
         except Exception as e:  # keep the session alive for the next command
             outcome = "error"
-            print(f"error: {e}")
+            say(f"error: {e}", f"Error: {e}")
         log("end", {"outcome": outcome, "usage": getattr(brain, "usage", None)})
-        print(f"[{outcome}] log: {log_dir}")
+        if args.verbose or outcome in ("error", "interrupted"):
+            say.note(f"[{outcome}] log: {log_dir}")
         if args.text:
             return 0 if outcome in ("done", "question") else 1
 

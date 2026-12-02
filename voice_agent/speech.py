@@ -113,11 +113,18 @@ class PushToTalk:
     """Enter starts, Enter stops. Returns ("audio", wav path), ("text", typed), or ("quit", "")."""
 
     def __init__(self, mic: str | None = None, rate: int = 16000):
-        self.cmd = record_cmd(mic, rate)
+        self.mic, self.rate = mic, rate
+        self._pick()
+
+    def _pick(self) -> None:
+        """No --mic: find the USB mic again before every recording, so a replugged mic (new card
+        number) keeps working."""
+        self.cmd = record_cmd(self.mic, self.rate)
         self.device = next((a for a in self.cmd if a.startswith(("plughw:", "hw:", "--device="))),
                            "default input")
 
-    def listen(self, prompt: str = "[Enter] to talk, or type a command (q quits)> ") -> tuple[str, str]:
+    def listen(self, prompt: str = "[Enter] to talk, or type a command (q quits)> ",
+               recording: str = "  recording... [Enter] to stop ") -> tuple[str, str]:
         try:
             typed = input(prompt).strip()
         except (KeyboardInterrupt, EOFError):  # Ctrl-C / Ctrl-D at the prompt: quit
@@ -127,11 +134,13 @@ class PushToTalk:
             return "quit", ""
         if typed:
             return "text", typed
+        if self.mic is None:
+            self._pick()
         wav = tempfile.NamedTemporaryFile(suffix=".wav", delete=False).name
         rec = subprocess.Popen(self.cmd + [wav], stderr=subprocess.PIPE, text=True)
         t0 = time.time()
         try:
-            input("  recording... [Enter] to stop ")
+            input(recording)
         finally:
             rec.terminate()
             _, err = rec.communicate(timeout=5)

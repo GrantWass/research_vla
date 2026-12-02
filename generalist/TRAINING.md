@@ -5,7 +5,7 @@ What we do with the generalist data (round 1 `demos/generalist_v1`, see
 how the model is trained, how it fits the voice system, and how we decide it works.
 Day-by-day results go in [NOTEBOOK.md](NOTEBOOK.md); the run sections below have the details.
 
-## Status (2026-11-28)
+## Status (2026-12-01)
 
 **Runs.** All are LoRA r32, relative actions, LR 1e-4, 2 epochs, batch 8. Offline error is the mean
 J1-J6 error over the 50-step chunk on recorded frames (training frames: a sanity check, not a
@@ -15,8 +15,8 @@ success rate). Checkpoints are `outputs/<run>/checkpoints/<last>/pretrained_mode
 |---|---|---|---|---|---|---|
 | 1 | `generalist_v1_rel_lora32_2ep_20261122-2237` | round 1 (80) | banana | 28 | 1.09 | 6/6 (A/B 11-24) |
 | 2 | `generalist_v1_frombase_rel_lora32_2ep_20261123-1032` | round 1 (80) | pi05_base | 28 | 1.07 | 1.5/7, 1 abort |
-| 3 | `generalist_v2_rel_lora32_2ep_20261124-2008` | rounds 1+2 (110) | banana | 41 | 0.92 (run 1: 1.03) | not yet |
-| 4 | `generalist_v2_1w_rel_lora32_2ep_20261126-1810` | rounds 1+2 (110) | banana | 25, one per task | 0.89 on Claude's wording (run 3: 1.30) | not yet |
+| 3 | `generalist_v2_rel_lora32_2ep_20261124-2008` | rounds 1+2 (110) | banana | 41 | 0.92 (run 1: 1.03) | 1.5/8, 1 unsafe (A/B 12-01) |
+| 4 | `generalist_v2_1w_rel_lora32_2ep_20261126-1810` | rounds 1+2 (110) | banana | 25, one per task | 0.89 on Claude's wording (run 3: 1.30) | 2.0/8, 0 unsafe (A/B 12-01) |
 
 **What we know.**
 - Banana base beats pi05_base on the arm (run 1 vs run 2), though they tie offline. Offline error
@@ -38,17 +38,28 @@ after a pick (the object is kept, not dropped), stacks of the 3 recorded pairs, 
 pushes. Planner names map to recorded wordings (`skills.TO_TRAINED`). Tests: `test_voice_agent` 19
 (voice_agent venv), `test_subtask_run` 8 (repo `.venv`). Mock dry run through the run 3 server works.
 
-**Serving now:** run 3 on `~/.cache/real_robot/generalist.sock` (pid 3577231, `outputs/serve_run3.log`).
+**Serving now (12-01):** nothing (run 3 and run 4 servers stopped after the A/B).
+
+**Live A/B run 3 vs run 4 (2026-12-01, NOTEBOOK):** run 4 2.0/8, run 3 1.5/8 with 1 unsafe. That is a tie;
+by the pre-set rule run 4 is the pick of the two. But **both are far below run 1** (6/6 on 11-24): both failed
+duck-in-bowl and push-cube-left, which run 1 did, and both rocked and shook near the hover, with three J1 safety
+aborts on cube pushes. Either round 2's data hurt closed-loop behaviour, or the rig changed since 11-24.
+**Don't switch voice_agent to run 3 or run 4 yet.**
 
 **Next, on the arm:**
 
-**Full plan: `generalist/ARM_TESTS.md`.** First session = the blind A/B run 3 vs run 4; router, skip, steps and partial tests come later.
-
-1. A/B run 3 vs run 4 with voice_agent's wordings, same layouts (`generalist/ab_trial.py`), plus
-   run 1 on round-1 tasks.
-2. Push left then right from one layout; pick up the duck with the orange next to it.
-3. Round-2 skills through voice_agent: pick then put down, pick then put in the bowl, a stack.
-4. Real-arm snapshot and dry run first (read-only); see "Pre-live checks".
+1. **Run 1 control on today's rig** (decides which explanation holds). Serve run 1
+   (`generalist_v1_rel_lora32_2ep_20261122-2237/checkpoints/011124/pretrained_model_merged`) next to run 4, and run
+   the 11-24 prompts both share: put the duck in the bowl, push the rubik's cube left, put the orange in the bowl,
+   pick up the orange. Blind A/B run 1 vs run 4 with `ab_trial.py` (needs a `run1_run4` preset).
+   - Run 1 still works → the regression is in runs 3/4. voice_agent uses run 1 for round-1 skills. Offline: replay
+     today's failure frames (rocking, hover stall) through runs 1 and 3, and look at what round 2 changed (push
+     demos end off the hover).
+   - Run 1 fails too → the rig changed. Check the wrist camera (cable, mount, image vs the training data) and the
+     arm before more model tests.
+2. Fix the wrist camera cable (it drops off USB mid-trial) before any long session.
+3. The ARM_TESTS.md "Later" tests (router, skip, steps, partial) all use run 3 as their baseline: hold them until
+   step 1 picks a working model.
 
 **Reproduce.**
 

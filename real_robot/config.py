@@ -58,8 +58,13 @@ class RobotConfig:
     # Per arm: the base (joint 1) angle, rad, that faces the work area. park()
     # and home() turn the base back to it after folding. None keeps the base.
     home_base: list[float] | None = None
+    # The fold's J5 (rad) for this arm, if not PARK_J2_TO_J6's 36.8 deg: the far
+    # arm's leader handle meets its base at ~21 deg, so folding to 36.8 stalls it.
+    park_j5: float | None = None
     # Piper firmware-side speed cap (MotionCtrl_2 speed, percent).
     arm_speed_percent: int = 30
+    # gripper force limit, piper_sdk units 0.001 N/m (0-5000): how hard a closed gripper squeezes
+    gripper_effort: int = 1000
     verified: bool = False  # set true once limits/mapping are checked on hardware
 
     def __post_init__(self) -> None:
@@ -109,6 +114,12 @@ def _read_json(path: str) -> dict:
     base = raw.pop("extends", None)
     if base is not None:
         raw = {**_read_json(os.path.join(os.path.dirname(path), base)), **raw}
+    # This machine's devices (real_robot/configs/local.json, from `make rig-probe`), keyed by
+    # file stem: {"piper_1": {"cameras": {...}}} applies to piper_1.json and every file extending it.
+    from .rig import local_overrides
+
+    stem = os.path.splitext(os.path.basename(path))[0]
+    raw = {**raw, **local_overrides().get(stem, {})}
     return {k: v for k, v in raw.items() if not k.startswith("_")}
 
 

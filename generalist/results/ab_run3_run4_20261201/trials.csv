@@ -1,0 +1,17 @@
+id,time,label,pair,prompt,kind,status,left_hover,steps,max_dev_deg,limit_clips,rate_clips,safety_events,rc,dir
+1,2026-12-01 13:22:15,B,1,put the duck in the bowl,round1,timeout,True,900,72.2,39,0,0,0,generalist/trials/ab_run3_run4_20261201/001_B
+2,2026-12-01 13:24:13,A,1,put the duck in the bowl,round1,timeout,True,900,70.7,23,1,0,0,generalist/trials/ab_run3_run4_20261201/002_A
+3,2026-12-01 13:25:45,B,2,pick up the yellow duck,round1,timeout,True,900,60.6,331,0,0,0,generalist/trials/ab_run3_run4_20261201/003_B
+4,2026-12-01 13:28:44,A,2,pick up the yellow duck,round1,timeout,False,900,37.0,673,0,0,0,generalist/trials/ab_run3_run4_20261201/004_A
+5,2026-12-01 13:31:01,A,3,take the orange out of the bowl,round1,timeout,True,900,97.2,18,24,0,0,generalist/trials/ab_run3_run4_20261201/005_A
+6,2026-12-01 13:33:12,B,3,take the orange out of the bowl,round1,timeout,True,900,95.3,18,10,0,0,generalist/trials/ab_run3_run4_20261201/006_B
+7,2026-12-01 13:35:33,B,4,push the rubik's cube left,round1,failed,True,695,57.4,658,372,0,2,generalist/trials/ab_run3_run4_20261201/007_B
+8,2026-12-01 13:36:31,A,4,push the rubik's cube left,round1,failed,True,126,58.3,65,51,0,2,generalist/trials/ab_run3_run4_20261201/008_A
+9,2026-12-01 13:38:09,B,5,push the rubik's cube right,round1,failed,True,271,60.5,100,158,0,2,generalist/trials/ab_run3_run4_20261201/009_B
+10,2026-12-01 13:50:34,A,5,push the rubik's cube right,round1,timeout,True,1050,81.3,21,4,0,0,generalist/trials/ab_run3_run4_20261201/010_A
+11,2026-12-01 13:53:08,B,6,push the duck left,round2,timeout,True,1050,88.3,46,263,0,0,generalist/trials/ab_run3_run4_20261201/011_B
+12,2026-12-01 13:54:50,A,6,push the duck left,round2,done,True,459,54.1,125,153,0,0,generalist/trials/ab_run3_run4_20261201/012_A
+13,2026-12-01 13:57:56,B,7,put the duck in the bowl and then put the needoh on top of it,round2,timeout,True,2400,99.9,6,21,0,0,generalist/trials/ab_run3_run4_20261201/013_B
+14,2026-12-01 14:01:18,A,7,put the duck in the bowl and then put the needoh on top of it,round2,timeout,True,2400,98.3,47,13,0,0,generalist/trials/ab_run3_run4_20261201/014_A
+15,2026-12-01 14:04:09,A,8,put the orange in the bowl,heldout,done,True,709,94.3,3,32,0,0,generalist/trials/ab_run3_run4_20261201/015_A
+16,2026-12-01 14:05:40,B,8,put the orange in the bowl,heldout,timeout,True,900,90.3,62,0,0,0,generalist/trials/ab_run3_run4_20261201/016_B
