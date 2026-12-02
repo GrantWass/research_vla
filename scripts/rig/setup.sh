@@ -47,21 +47,32 @@ sudo)
 
 user)
   [ "$(id -u)" -ne 0 ] || { echo "run this step without sudo"; exit 1; }
-  say "uv"
-  export PATH="$HOME/.local/bin:$PATH"
-  command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
-  UV=$(command -v uv)
-  [ "$(uname -m)" = x86_64 ] || echo "!! $(uname -m): the pinned torch/CUDA wheels are x86_64; the LeRobot venv may not install (NEW_MACHINE.md, 'Other platforms')"
+  # Self-contained: uv, its Pythons and cache, every venv and the HF cache live under the repo
+  # (.tools/, .venv*, .hf/). Only Claude Code installs per user (~/.local/bin, login in ~/.claude).
+  T="$REPO/.tools"
+  export UV_INSTALL_DIR="$T/bin" UV_PYTHON_INSTALL_DIR="$T/python" UV_PYTHON_BIN_DIR="$T/bin" UV_CACHE_DIR="$T/uv-cache" \
+         UV_NO_MODIFY_PATH=1 UV_PYTHON_PREFERENCE=only-managed HF_HOME="$REPO/.hf"
+  say "uv -> .tools/bin"
+  [ -x "$T/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | sh
+  UV="$T/bin/uv"
+  "$UV" python install 3.10
+  set_env HF_HOME "$REPO/.hf"
 
   say "repo venv (.venv): piper_sdk, OpenCV"
   [ -x .venv/bin/python ] || "$UV" venv --python 3.10 .venv
   "$UV" pip install --python .venv/bin/python -r requirements/robot.txt
-  "$UV" pip install --python .venv/bin/python --no-deps pyorbbecsdk2==2.1.2
+  "$UV" pip install --python .venv/bin/python --no-deps pyorbbecsdk2==2.1.2 || echo "!! pyorbbecsdk2 not installed (only needed for orbbec:<serial> cameras)"
 
-  say "LeRobot venv (pi0.5 policy server + runner), ~6 GB of wheels"
-  LR=${LEROBOT_VENV:-$( [ -x "$HOME/lerobot_robot_piper/.venv/bin/python" ] && echo "$HOME/lerobot_robot_piper/.venv" || echo "$REPO/.venv-lerobot")}
+  say "LeRobot venv (.venv-lerobot: pi0.5 policy server + runner), ~6 GB of wheels"
+  LR=${LEROBOT_VENV:-$REPO/.venv-lerobot}
   [ -x "$LR/bin/python" ] || "$UV" venv --python 3.10 "$LR"
-  "$UV" pip install --python "$LR/bin/python" -r requirements/lerobot.txt
+  if [ "$(uname -m)" = x86_64 ]; then
+    "$UV" pip install --python "$LR/bin/python" -r requirements/lerobot.txt
+  else
+    # aarch64 (DGX Spark / GX10, GB10): torch from PyTorch's CUDA 13 index, then the same freeze minus
+    # the x86 CUDA 12 wheels (scripts/rig/lerobot_aarch64.sh)
+    UV="$UV" bash scripts/rig/lerobot_aarch64.sh "$LR"
+  fi
   set_env LEROBOT_PY "$LR/bin/python"
 
   say "voice agent venv (Claude SDK, faster-whisper)"
@@ -75,7 +86,8 @@ user)
   set_env CLAUDE_BIN "$CL"
   "$CL" --version || true
 
-  [ -f rig.env ] && grep -q "^GENERALIST_CKPT=" rig.env || set_env GENERALIST_CKPT outputs/generalist_v1_rel_lora32_2ep_20261122-2237/checkpoints/011124/pretrained_model_merged
+  grep -q "^GENERALIST_CKPT=" rig.env || set_env GENERALIST_CKPT outputs/generalist_v1_rel_lora32_2ep_20261122-2237/checkpoints/011124/pretrained_model_merged
+  grep -q "^GENERALIST_SOCK=" rig.env || set_env GENERALIST_SOCK "$REPO/.run/gen_run1.sock"
   echo
   echo "rig.env now:"; sed 's/^/  /' rig.env
   echo
@@ -91,7 +103,7 @@ fetch)
   mkdir -p "$CKPT"
   rsync -a --info=progress2 "$SRC:$SRC_REPO/$CKPT/" "$CKPT/"
   say "HF cache: PaliGemma tokenizer (gated on the Hub) + Whisper small.en"
-  HUB=${HF_HOME:-$HOME/.cache/huggingface}/hub
+  HUB=$REPO/.hf/hub
   mkdir -p "$HUB"
   for m in models--google--paligemma-3b-pt-224 models--Systran--faster-whisper-small.en; do
     rsync -a "$SRC:.cache/huggingface/hub/$m" "$HUB/" || echo "!! $m not copied (Whisper downloads itself; PaliGemma needs huggingface-cli login)"

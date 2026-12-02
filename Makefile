@@ -5,6 +5,10 @@
 # scripts/rig/setup.sh (NEW_MACHINE.md). Absent on the original robot PC: the defaults below apply.
 -include rig.env
 export CLAUDE_BIN MIC
+# only when set: an empty HF_HOME would put the HF cache in the working directory
+ifneq ($(HF_HOME),)
+export HF_HOME
+endif
 
 # Repo venv when present (robot deps), else system python.
 PY ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)

@@ -6,8 +6,11 @@ It takes about 30–45 minutes, mostly downloads. Nothing in steps 1–5 moves a
 
 ## What the computer needs
 
-- **OS:** Ubuntu 22.04 (24.04 should work), x86_64.
-- **GPU:** NVIDIA with at least 24 GB (the old PC has an RTX 3090) and driver 570 or newer.
+- **OS:** Ubuntu 22.04 or 24.04, x86_64 or aarch64.
+- **GPU:** NVIDIA with at least 24 GB and driver 570 or newer. Two machines have run it:
+  - the old robot PC: RTX 3090;
+  - since 2026-12-02, an ASUS GX10 (`gx10-8833`): GB10, aarch64, Ubuntu 24.04, 121 GB of unified memory.
+- **Disk:** about 30 GB for the environments, base model and checkpoint.
 - **USB:**
   - 2 USB-CAN adapters (one per arm). Their serials are already known, so names follow the adapters.
   - The top camera (`cam_high`).
@@ -52,11 +55,23 @@ bash scripts/rig/setup.sh user
 claude          # once: /login with your Claude account, then /exit
 ```
 
+Everything is installed inside the repo folder: uv and its Python in `.tools/`, the environments in `.venv`, `.venv-lerobot` and `voice_agent/.venv`, and the Hugging Face cache in `.hf/`. To remove it all, delete the folder. Only Claude Code installs per user, in `~/.local/bin/claude` with its login in `~/.claude`. Shell startup files are not changed.
+
+On aarch64 the LeRobot environment comes from `scripts/rig/lerobot_aarch64.sh`: torch 2.10 for CUDA 13 from PyTorch's index, plus the same pins as `requirements/lerobot.txt`.
+
 **3. Model files.** This copies the run 1 checkpoint and the PaliGemma tokenizer from the old PC. The tokenizer is gated on Hugging Face, so the server can't download it without a token.
 
 ```bash
 bash scripts/rig/setup.sh fetch                     # default SRC=csce990@100.90.226.52
 SRC=user@otherhost bash scripts/rig/setup.sh fetch  # from somewhere else
+```
+
+If the old PC is only reachable through a slow Tailscale relay (about 1 MB/s), copy the 270 MB LoRA adapter instead and merge it on the new machine. The base model (`richardshkim/pi05_piper_banana_v2_full`) is public on Hugging Face. On the GX10 the merged file came out byte-identical (sha256 `a3df6358…`):
+
+```bash
+R=outputs/generalist_v1_rel_lora32_2ep_20261122-2237/checkpoints/011124
+rsync -a OLDPC:research_vla/$R/pretrained_model $R/        # or through a laptop
+HF_HOME=$PWD/.hf .venv-lerobot/bin/python -m real_robot.merge_lora $R/pretrained_model
 ```
 
 **4. Cameras.** This lists every camera and saves one frame from each to `verify/rig_probe/<n>.jpg`. It asks which camera is the top one and which is on the wrist, then writes `real_robot/configs/local.json`. It also lists the CAN adapters and microphones.
@@ -124,10 +139,13 @@ Both files are gitignored. With neither file, every default is the old robot PC'
 
 ## Other platforms
 
-- **aarch64** (DGX Spark, Jetson): `requirements/lerobot.txt` pins x86_64 CUDA 12 wheels (torch 2.10). Build the LeRobot venv by hand instead:
-  1. Install the platform's torch.
-  2. Install `lerobot==0.4.4`, `peft` and transformers at the commit in that file.
-  3. Set `LEROBOT_PY` in `rig.env`.
+- **aarch64 (DGX Spark, GX10):** handled by `setup.sh user`, which calls `scripts/rig/lerobot_aarch64.sh`. Measured on the GB10 (2026-12-02):
+  - model load: 92 s;
+  - first compile: 91 s;
+  - warm policy call: 0.2 s, against 0.17 s on the 3090.
+
+  Whisper runs on the CPU here, because the aarch64 CTranslate2 wheel has no CUDA. small.en loads and transcribes in under 2 s.
+- **USB on the GX10:** it has only USB-C ports. Use a hub for the CAN adapters, top camera, microphone and keyboard. Plug the wrist camera into its own port.
 - **Policy on another GPU box:** see [docs/serving.md](docs/serving.md). The agent only needs `real_robot.subtask_run` to reach a policy server.
 
 The full rig reference (arm roles, hover pose, safety) is [docs/robot.md](docs/robot.md). The agent's behaviour is described in [voice_agent/README.md](voice_agent/README.md).

@@ -30,7 +30,8 @@ def out(level: str, what: str, fix: str = "") -> None:
 
 def run(cmd: list[str], timeout: float = 60, **kw) -> subprocess.CompletedProcess:
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=REPO, **kw)
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=REPO,
+                              stdin=subprocess.DEVNULL, **kw)
     except (FileNotFoundError, PermissionError) as e:
         return subprocess.CompletedProcess(cmd, 127, "", str(e))
     except subprocess.TimeoutExpired:
@@ -39,11 +40,8 @@ def run(cmd: list[str], timeout: float = 60, **kw) -> subprocess.CompletedProces
 
 def check_system() -> None:
     arch = platform.machine()
-    if arch != "x86_64":
-        out("FAIL", f"CPU {arch}: requirements/lerobot.txt pins x86_64 CUDA 12 wheels (torch 2.10)",
-            "use an x86_64 Ubuntu PC, or rebuild the LeRobot venv for this platform (NEW_MACHINE.md, 'Other platforms')")
-    else:
-        out("PASS", f"{platform.system()} {arch}")
+    out("PASS", f"{platform.system()} {arch}" + ("" if arch == "x86_64" else
+        " (LeRobot venv from scripts/rig/lerobot_aarch64.sh; the venv check below tests it)"))
     try:
         with open("/etc/os-release") as f:
             pretty = next((l.split("=", 1)[1].strip().strip('"') for l in f if l.startswith("PRETTY_NAME")), "?")
@@ -56,8 +54,8 @@ def check_system() -> None:
         if not shutil.which(tool):
             out("FAIL" if tool in ("arecord", "ip", "git") else "WARN", f"{tool} missing",
                 f"sudo bash scripts/rig/setup.sh sudo   (installs {pkg})")
-    uv = shutil.which("uv") or os.path.expanduser("~/.local/bin/uv")
-    if not os.path.exists(uv):
+    uv = os.path.join(REPO, ".tools", "bin", "uv")
+    if not (os.path.exists(uv) or shutil.which("uv") or os.path.exists(os.path.expanduser("~/.local/bin/uv"))):
         out("FAIL", "uv missing", "bash scripts/rig/setup.sh user")
 
 
@@ -68,6 +66,10 @@ def check_gpu() -> None:
             "sudo ubuntu-drivers install, reboot. pi0.5 needs CUDA; Whisper falls back to CPU")
         return
     name, mem, drv = [s.strip() for s in p.stdout.splitlines()[0].split(",")]
+    if not mem.strip().isdigit():  # unified memory (GB10 / DGX Spark): the GPU shares system RAM
+        with open("/proc/meminfo") as f:
+            mem = str(int(f.readline().split()[1]) // 1024)
+        name += " (unified memory)"
     gb = int(mem) / 1024
     if gb < 20:
         out("FAIL", f"GPU {name}, {gb:.0f} GB: pi0.5 (bf16, ~7 GB weights + compile) has been run on 24 GB",
@@ -129,7 +131,7 @@ def check_models() -> None:
         out("PASS", f"checkpoint {os.path.relpath(ckpt, REPO)}")
     else:
         out("FAIL", f"no checkpoint at {ckpt}", "bash scripts/rig/setup.sh fetch   (copies it from the robot PC)")
-    hub = os.path.join(os.environ.get("HF_HOME", os.path.expanduser("~/.cache/huggingface")), "hub")
+    hub = os.path.join(setting("HF_HOME", "~/.cache/huggingface"), "hub")
     if glob.glob(os.path.join(hub, "models--google--paligemma-3b-pt-224", "snapshots", "*", "tokenizer*")):
         out("PASS", "PaliGemma tokenizer in the HF cache")
     else:

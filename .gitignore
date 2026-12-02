@@ -56,3 +56,6 @@ general_model/model/
 rig.env
 real_robot/configs/local.json
 .venv-lerobot/
+.tools/
+.hf/
+.run/
