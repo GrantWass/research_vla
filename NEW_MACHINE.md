@@ -23,6 +23,8 @@ git clone -b robot/jev-pipeline git@github.com:GrantWass/research_vla.git ~/rese
 cd ~/research_vla
 ```
 
+The repo is private, so the new PC needs GitHub access: `gh auth login` and then `gh repo clone GrantWass/research_vla -- -b robot/jev-pipeline`, or an SSH key added to your account.
+
 **1. System (sudo, once).** This installs:
 - apt packages;
 - the CAN adapter names `can_piper1` / `can_piper2`, brought up at 1 Mbit/s on every boot;
