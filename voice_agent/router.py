@@ -23,6 +23,10 @@ OBJ_WORDS = {
     "yellow rubber duck": "duck", "rubber duck": "duck", "yellow duck": "duck", "ducky": "duck", "duck": "duck",
     "blue needoh": "blue needoh", "needoh": "blue needoh", "need oh": "blue needoh", "nee doh": "blue needoh",
     "squishy ball": "blue needoh", "stress ball": "blue needoh", "blue ball": "blue needoh", "squishy": "blue needoh",
+    # it is a translucent blue cube: "blue cube" is the NeeDoh, a bare "cube" stays the Rubik's cube
+    # (longest match wins). "blue cub": how Whisper sometimes hears "blue cube".
+    "blue squishy": "blue needoh", "blue squishy cube": "blue needoh", "squishy cube": "blue needoh",
+    "blue cube": "blue needoh", "blue cub": "blue needoh",
     "orange": "orange", "bowl": "bowl",
 }
 DIR_WORDS = {"left": "left", "right": "right", "forward": "forward", "forwards": "forward", "ahead": None,

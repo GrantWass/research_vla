@@ -27,7 +27,7 @@ import tempfile
 import time
 
 VOCAB = ("Commands to a robot arm about a yellow rubber duck, an orange, a bowl, a Rubik's cube "
-         "and a blue NeeDoh squishy ball: put the orange in the bowl, take the duck out of the "
+         "and a blue NeeDoh (the blue squishy, blue cube): put the orange in the bowl, take the duck out of the "
          "bowl, put the NeeDoh next to the orange, put the Rubik's cube next to the duck.")
 DEFAULT_MODEL = "small.en"
 

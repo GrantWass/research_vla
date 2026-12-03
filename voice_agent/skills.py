@@ -15,7 +15,7 @@ OBJECTS = {
     "duck": "yellow rubber duck",
     "orange": "an orange (the fruit)",
     "rubik's cube": "Rubik's cube",
-    "blue needoh": "blue NeeDoh squishy ball",
+    "blue needoh": "blue NeeDoh: a translucent blue squishy cube (the user may say blue squishy or blue cube; a plain \"cube\" is the Rubik's cube)",
     "bowl": "light-blue bowl",
 }
 MOVABLE = [o for o in OBJECTS if o != "bowl"]
