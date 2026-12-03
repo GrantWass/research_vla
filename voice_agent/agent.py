@@ -134,7 +134,7 @@ class Robot:
                 "--end-pose-state",
                 "--camera-map", "cam_high:base,cam_wrist:wrist", "--policy-server", a.policy_server,
                 "--instruction", skills.to_policy(prompt), "--max-steps", str(a.max_steps or skills.max_steps(prompt) or 1800),
-                "--execute-steps", "8", "--speed", str(a.speed), "--async", "--blend-steps", "4",
+                "--execute-steps", setting("EXECUTE_STEPS"), "--speed", str(a.speed), "--async", "--blend-steps", "4",
                 "--smooth-hz", "2", "--log-dir", os.path.join(self.log_dir, f"run{n:02d}")]
         if attempt:  # a retry: fresh sampling noise, else pi0.5 repeats the same attempt
             argv += ["--call-seed", str(a.noise_seed + attempt)]

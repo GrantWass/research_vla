@@ -22,6 +22,7 @@ DEFAULTS = {
     "GENERALIST_CKPT": "outputs/generalist_v1_rel_lora32_2ep_20261122-2237/checkpoints/011124/pretrained_model_merged",
     "GENERALIST_SOCK": "~/.cache/real_robot/gen_run1.sock",
     "WHISPER_MODEL": "small.en",
+    "EXECUTE_STEPS": "8",  # actions run from each 50-step pi0.5 chunk before the next one replaces it
     "MIC": "",
 }
 
