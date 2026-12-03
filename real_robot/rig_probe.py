@@ -27,6 +27,8 @@ def cameras() -> list[dict]:
     """One entry per capture node that has a by-path link: path, kernel name, video node."""
     out = []
     for link in sorted(glob.glob("/dev/v4l/by-path/*-video-index0")):
+        if "-usbv2-" in link or "-usbv3-" in link:  # duplicate links to the same nodes
+            continue
         node = os.path.realpath(link)
         name = ""
         try:
@@ -101,6 +103,12 @@ def report() -> list[dict]:
         print("  none found")
     os.makedirs(os.path.join(REPO, "verify", "rig_probe"), exist_ok=True)
     for i, c in enumerate(cams):
+        if "Gemini" in c["name"] and not c["path"].endswith(":1.4-video-index0"):
+            # Gemini 305: only interface 1.4 is color. Opening its depth/IR nodes hangs and wedges
+            # the whole camera (color too) until it is replugged.
+            c["status"] = "skipped (Orbbec depth/IR node; its color node is the :1.4 one)"
+            print(f"  [{i}] {c['name']}  USB port {c['port']}\n      {c['path']}\n      {c['status']}")
+            continue
         c["status"] = grab(c["path"], os.path.join(REPO, "verify", "rig_probe", f"{i}.jpg"))
         print(f"  [{i}] {c['name'] or '?'}  USB port {c['port']}\n      {c['path']}\n      {c['status']}")
     print("\nCAN adapters:")

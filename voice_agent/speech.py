@@ -57,6 +57,19 @@ def ensure_cuda_libs() -> None:
 
 class Transcriber:
     def __init__(self, model: str = DEFAULT_MODEL, device: str = "auto"):
+        # onnxruntime (Silero VAD) prints a GPU device_discovery warning from C++ at import on
+        # aarch64; mute fd 2 just for that import, then keep its logger at ERROR.
+        saved = os.dup(2)
+        try:
+            with open(os.devnull, "w") as null:
+                os.dup2(null.fileno(), 2)
+                import onnxruntime
+            onnxruntime.set_default_logger_severity(3)
+        except ImportError:
+            pass
+        finally:
+            os.dup2(saved, 2)
+            os.close(saved)
         from faster_whisper import WhisperModel
 
         self.device = "cpu"
@@ -67,7 +80,7 @@ class Transcriber:
             except Exception as e:  # noqa: BLE001  no usable CUDA: fall back
                 if device == "cuda":
                     raise
-                print(f"(whisper on CPU: {e})")
+                pass  # no CUDA build of CTranslate2 (e.g. aarch64): CPU is fine for small.en
         if self.device == "cpu":
             self.model = WhisperModel(model, device="cpu", compute_type="int8")
         self.name = model

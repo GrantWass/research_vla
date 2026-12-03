@@ -24,7 +24,7 @@ SOCK=${SOCK/#\~/$HOME}
 [ -f "$CKPT/model.safetensors" ] || { echo "no checkpoint at $CKPT: bash scripts/rig/setup.sh fetch"; exit 1; }
 
 if [ ! -S "$SOCK" ]; then
-  echo "starting the policy server (run 1) on $SOCK, ~1-2 min..."
+  echo "starting the policy server on $SOCK, ~1-2 min..."
   mkdir -p outputs "$(dirname "$SOCK")"
   nohup make policy-server CKPT_HF="$CKPT" POLICY_SOCK="$SOCK" > outputs/server_voice_demo.log 2>&1 &
   for _ in $(seq 60); do [ -S "$SOCK" ] && break; sleep 5; done

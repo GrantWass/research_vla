@@ -24,9 +24,8 @@ from dataclasses import dataclass, field
 from . import skills
 
 MODEL = "claude-opus-5-5"
-# Claude Code brain default (2026-11-24): same plans and strict final checks as Opus on the rig's
-# scenes at ~half the cost (~$0.10 vs ~$0.22 per call), ~5-6 s per call.
-CODE_MODEL = "claude-sonnet-5-5"
+# Claude Code brain default: Opus (since 2026-12-03; was Sonnet, ~half the cost per call).
+CODE_MODEL = "claude-opus-5-5"
 
 PLAN_SYSTEM = """You plan tasks for a single 6-joint robot arm (AgileX Piper) with a parallel gripper,
 working on a tabletop. A learned policy (pi0.5) runs one short skill at a time from a text prompt.
@@ -71,6 +70,13 @@ A placement subtask ("put X in the bowl", "put X next to Y") is only a success i
 let go: an object resting on the table or in the bowl while still between the fingers is not
 placed, however it looks. Look at the wrist camera for the object between the fingers, and
 compare the gripper width to the object (the Rubik's cube fills ~60 mm of the jaws).
+The measured gripper width is ground truth for what the gripper holds; images are not.
+Fully closed (gripper_mm under ~5 mm) means the gripper holds nothing, even if the wrist camera
+shows an object right in front of or between the jaws: that object is on the table, not held.
+Only a width that matches an object's size (and does not close to ~0 when commanded shut) means
+it is held. Never say the gripper holds something when the width says it is closed or open wide.
+If runner_rc is not 0, the run crashed before or while the policy ran (a software error, not a
+failed grasp): the arm did not attempt the task. Choose stop and tell the user the run crashed.
 `observation` is one sentence on what the after images show. `say` is one short sentence to the user."""
 
 
@@ -80,6 +86,11 @@ step, and what each step did. Judge only from what the after images show whether
 command as a whole is done (objects where the command wants them). Be strict: a step that ran
 without the goal visible in the images is not done, and an object still between the gripper's
 fingers has not been placed.
+The measured gripper width is ground truth for what the gripper holds; images are not.
+Fully closed (gripper_mm under ~5 mm) means the gripper holds nothing, even if the wrist camera
+shows an object right in front of or between the jaws: that object is on the table, not held.
+Only a width that matches an object's size (and does not close to ~0 when commanded shut) means
+it is held. Never say the gripper holds something when the width says it is closed or open wide.
 `observation` is one sentence on the final scene. `say` is one short sentence to the user."""
 
 
@@ -226,7 +237,8 @@ class ClaudeBrain:
             "plan": [s["prompt"] for s in plan.subtasks],
             "this_subtask": i + 1,
             "prompt": sub["prompt"], "goal": sub["goal"],
-            "run_ended": run.get("status"), "arm_left_hover": run.get("left_hover"),
+            "run_ended": run.get("status"), "runner_rc": run.get("runner_rc", 0),
+            "arm_left_hover": run.get("left_hover"),
             "gripper_mm": run.get("grip_mm"), "gripper_commanded_mm": run.get("grip_cmd_mm"),
             "after_state": state_text(after),
             "earlier_attempts": history,
@@ -236,7 +248,8 @@ class ClaudeBrain:
 
     def final(self, command: str, start: dict, end: dict, history: list[dict]) -> Final:
         content = image_blocks(start, "before the task") + image_blocks(end, "after the last step")
-        content.append({"type": "text", "text": final_payload(command, history)})
+        content.append({"type": "text", "text": final_payload(command, history)
+                        + "\nend state: " + state_text(end)})
         return Final(**self._ask(FINAL_SYSTEM, content, final_schema()))
 
 
@@ -316,14 +329,16 @@ class ClaudeCodeBrain:
         text = json.dumps({
             "command": command, "plan": [s["prompt"] for s in plan.subtasks], "this_subtask": i + 1,
             "prompt": sub["prompt"], "goal": sub["goal"], "run_ended": run.get("status"),
-            "arm_left_hover": run.get("left_hover"), "after_state": state_text(after),
+            "runner_rc": run.get("runner_rc", 0), "arm_left_hover": run.get("left_hover"),
+            "gripper_mm": run.get("grip_mm", after.get("gripper_mm")),
+            "gripper_commanded_mm": run.get("grip_cmd_mm"), "after_state": state_text(after),
             "earlier_attempts": history}, indent=1)
         d = self._ask(CHECK_SYSTEM, text, self._images(before, "before") + self._images(after, "after"),
                       check_schema())
         return Verdict(**d)
 
     def final(self, command: str, start: dict, end: dict, history: list[dict]) -> Final:
-        d = self._ask(FINAL_SYSTEM, final_payload(command, history),
+        d = self._ask(FINAL_SYSTEM, final_payload(command, history) + "\nend state: " + state_text(end),
                       self._images(start, "before the task") + self._images(end, "after the last step"),
                       final_schema())
         return Final(**d)

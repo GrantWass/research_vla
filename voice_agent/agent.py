@@ -398,11 +398,12 @@ def main(argv=None, brain=None, robot_cls=Robot) -> int:
         stt = speech.Transcriber(args.whisper_model)
         ears = (speech.PushToTalk(args.mic), stt)
     model = getattr(brain, "model", None)
-    say.note(f"voice agent: brain {args.brain}" + (f" ({model}, effort {args.effort})" if args.brain != "scripted" else "")
-          + f", {'LIVE' if args.live else 'dry run (arm does not move)'}"
-          + (", no confirmations" if args.yes else "")
-          + (f", voice (whisper {args.whisper_model} on {ears[1].device})" if ears else "")
-          + f", checkpoint {args.ckpt}")
+    if args.verbose:  # settings banner only with --verbose
+        say.note(f"voice agent: brain {args.brain}" + (f" ({model}, effort {args.effort})" if args.brain != "scripted" else "")
+              + f", {'LIVE' if args.live else 'dry run (arm does not move)'}"
+              + (", no confirmations" if args.yes else "")
+              + (f", voice (whisper {args.whisper_model} on {ears[1].device})" if ears else "")
+              + f", checkpoint {args.ckpt}")
     say(None, ("Robot ready" if args.live else "Robot ready (dry run: the arm will not move)")
         + ". Try: " + ", ".join(f'"{e}"' for e in EXAMPLES))
 

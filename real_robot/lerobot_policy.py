@@ -331,8 +331,11 @@ class PolicyClient(_RemotePolicy):
         self.info = self.call("info")
         for k, v in (expect or {}).items():
             have = self.info.get(k)
-            same = (np.isclose(have, v) if isinstance(v, float) and have is not None
-                    else have == v)
+            if k == "path" and isinstance(v, str) and isinstance(have, str):
+                same = os.path.realpath(have) == os.path.realpath(v)  # relative vs absolute
+            else:
+                same = (np.isclose(have, v) if isinstance(v, float) and have is not None
+                        else have == v)
             if not same:
                 conn.close()
                 raise ValueError(f"policy server has {k}={have!r}, this run wants {v!r}; "
