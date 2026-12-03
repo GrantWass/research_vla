@@ -1,0 +1,13 @@
+trainA|--inits 0:20 --gate always --n 4
+always|--inits 20:40 --gate always
+never|--inits 20:40 --gate never
+steps3|--inits 20:40 --gate always --steps 3
+logit50|--inits 20:40 --gate logit:/home/csce990/libero_runs/judge.json --thr 0.5
+dvac50|--inits 20:40 --gate dvac --n 4 --thr 0.0102
+random50|--inits 20:40 --gate random --thr 0.5
+stall|--inits 20:40 --gate stall --n 4 --thr 0.0145
+never_a|--inits 0:20 --gate never
+never_s3|--inits 20:40 --gate never --steps 3
+always_b|--inits 40:50 --gate always
+never_b|--inits 40:50 --gate never
+gripgate|--inits 20:40 --gate rule --thr 1.0

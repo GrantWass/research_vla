@@ -38,3 +38,7 @@ venv/
 .lowvram.env
 real_robot_logs/
 .vercel
+
+# libero_gate episode logs (43 MB; kept on the robot PC and locally)
+libero_gate/results/*.jsonl.gz
+libero_gate/results/*.jsonl
