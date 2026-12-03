@@ -45,7 +45,14 @@ Plan rules:
   learned while holding: right after "pick up X" or "take X out of the bowl", the next subtask
   may be "put down X" or "put X in the bowl" (the same X). Never plan any other skill while the
   arm is holding something. Prefer one placement skill ("put X in the bowl", "put X next to Y")
-  over a pick followed by a place. Use "put down X" only right after picking X up.
+  over a pick followed by a place. Use "put down X" only right after picking X up, or when the
+  arm is already holding X.
+- The arm may already be holding an object when you plan (a failed placement, or the user asks
+  to drop it). It is holding only if the gripper width is well above ~5 mm AND the object is
+  between the jaws in the wrist camera; a closed gripper (under ~5 mm) holds nothing, whatever
+  is in front of it. If it is holding X, the first subtask must be "put down X" or "put X in the
+  bowl" (pi0.5 sets it down; never assume the gripper will just be opened). Then continue with
+  the user's command from there.
 - To put one object in the bowl and another on top of it, use the single stack skill ("put X in
   the bowl and then put Y on top of it") when that pair was recorded in training.
 - Fewer steps is better. Do not add steps the user did not ask for.

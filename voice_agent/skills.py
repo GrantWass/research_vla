@@ -68,11 +68,15 @@ def max_steps(prompt: str) -> int | None:
 
 def may_start_holding(prompt: str, prev: str | None) -> bool:
     """Round 2 recorded put down and put-in-bowl starting with the object in the gripper
-    (after a pick or take-out of that object). Every other skill starts empty-handed."""
+    (after a pick or take-out of that object). Every other skill starts empty-handed.
+    prev is the previous subtask in this command (None: the first one). A retry of a
+    put-in-bowl that still holds the object is not allowed (2026-11-24: it never lets go)."""
     k = kind(prompt)
     if k == "put_down":
         return True
-    if k == "in_bowl" and prev:
+    if k == "in_bowl":
+        if prev is None:  # first subtask of a command, arm already holding: the planner chose it
+            return True
         obj = prompt[len("put the "):-len(" in the bowl")]
         return prev in (f"pick up the {obj}", f"take the {obj} out of the bowl")
     return False
@@ -140,6 +144,15 @@ TRAINED = {
     "put the duck in the bowl and then put the needoh on top of it",
     "put the needoh in the bowl and then put the rubik's cube on top of it",
     "put the rubik's cube in the bowl and then put the duck on top of it",
+    # demos/generalist_v3_pi05 (run 6, no pushes), phrasings not recorded before
+    "pick up the rubik's cube", "pick up the blue needoh", "put the orange in the bowl",
+    "take the rubik's cube out of the bowl", "take the duck out of the bowl",
+    "take the blue needoh out of the bowl",
+    "put the rubik's cube next to the orange", "put the orange next to the rubik's cube",
+    "put the duck next to the orange", "put the duck next to the rubik's cube",
+    "put the orange next to the blue needoh", "put the blue needoh next to the duck",
+    "put the blue needoh next to the rubik's cube", "put the rubik's cube next to the duck",
+    "put the rubik's cube next to the blue needoh", "put the duck next to the blue needoh",
 }
 
 # planner prompt -> the recorded phrasing to send instead, where one exists

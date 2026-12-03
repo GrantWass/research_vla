@@ -28,9 +28,13 @@ class TestSkills(unittest.TestCase):
         for p in ["put the duck in the bowl", "pick up the duck", "push the bowl back",
                   "put the blue needoh next to the orange", "take the orange out of the bowl"]:
             self.assertTrue(skills.is_trained(p), p)
-        # the held-out evaluation prompts are valid but untried
+        # held out of runs 1-4, recorded for run 6 (generalist_v3_pi05)
         for p in ["put the orange in the bowl", "pick up the blue needoh",
                   "take the duck out of the bowl", "put the rubik's cube next to the duck"]:
+            self.assertIn(p, skills.PROMPTS)
+            self.assertTrue(skills.is_trained(p), p)
+        # still never recorded: valid but untried
+        for p in ["put the orange next to the bowl"]:
             self.assertIn(p, skills.PROMPTS)
             self.assertFalse(skills.is_trained(p), p)
         # round 2: pushes, put downs, stacks (blue needoh mapped to the recorded "needoh")
@@ -39,7 +43,7 @@ class TestSkills(unittest.TestCase):
                   "put the duck in the bowl and then put the blue needoh on top of it"]:
             self.assertTrue(skills.is_trained(p), p)
         self.assertFalse(skills.is_trained("put the duck in the bowl and then put the orange on top of it"))
-        self.assertEqual(sum(skills.is_trained(p) for p in skills.PROMPTS), 25)
+        self.assertEqual(sum(skills.is_trained(p) for p in skills.PROMPTS), 41)  # runs 1-4 + run 6 phrasings in PROMPTS
 
     def test_kind_steps_and_holding(self):
         self.assertEqual(skills.max_steps("push the duck left"), 1050)
@@ -290,7 +294,16 @@ class TestAgentLoop(unittest.TestCase):
         self.assertEqual(runs, ["pick up the duck"])
 
     def test_retry_starts_empty_handed(self):
-        # the first try ends at the hover still gripping the cube: drop it, then retry
+        # without a put-down skill: the first try ends at the hover still gripping the cube,
+        # so drop it, then retry
+        saved = skills.ENABLED
+        skills.ENABLED = [k for k in saved if k != "put_down"]
+        try:
+            self._retry_starts_empty_handed()
+        finally:
+            skills.ENABLED = saved
+
+    def _retry_starts_empty_handed(self):
         rc, runs, ev = self.run_agent(ListBrain([P("put the rubik's cube in the bowl")],
                                                 [V("retry"), V("next")]), ["done", "done"],
                                       extra=["--live"], dev_after_run=25.0, grip_after_run=61.0)
@@ -303,17 +316,61 @@ class TestAgentLoop(unittest.TestCase):
                                     grip_after_run=61.0)
         self.assertEqual(runs, ["put the rubik's cube in the bowl"] * 2)
 
+    def test_holding_replans_to_set_it_down(self):
+        # a failed "next to" leaves the duck in the gripper: no drop from the hover, Claude
+        # replans and pi0.5 puts it down, then the placement is retried from empty-handed
+        class Grip(FakeRobot):
+            def subtask(self, prompt, n, attempt=0):
+                out = FakeRobot.subtask(self, prompt, n, attempt)
+                FakeRobot.grip = 0.3 if prompt.startswith("put down") else 40.0
+                if FakeRobot.runs.count(prompt) > 1:
+                    FakeRobot.grip = 0.3  # the second try lets go
+                return out
+
+        brain = ListBrain([P("put the duck next to the orange"),
+                           P("put down the duck", "put the duck next to the orange")],
+                          [V("retry"), V("next"), V("next")])
+        FakeRobot.runs, FakeRobot.statuses = [], ["timeout", "timeout", "done"]
+        FakeRobot.hover_dev, FakeRobot.dev_after_run = 0.0, None
+        FakeRobot.grip, FakeRobot.grip_after_run = 0.3, None
+        with tempfile.TemporaryDirectory() as d:
+            agent.main(["--ckpt", "x", "--text", "c", "--yes", "--log-root", d, "--live"],
+                       brain=brain, robot_cls=Grip)
+            ev = json.load(open(os.path.join(d, os.listdir(d)[0], "events.json")))
+        self.assertEqual(FakeRobot.runs, ["put the duck next to the orange", "put down the duck",
+                                          "put the duck next to the orange"])
+        self.assertNotIn("<release>", FakeRobot.runs)
+        kinds = [e["kind"] for e in ev["events"]]
+        self.assertIn("replan", kinds)
+        self.assertEqual(ev["events"][-1]["data"]["outcome"], "done")
+
+    def test_command_may_start_holding(self):
+        # first subtask of a command while holding: put down / put in the bowl run as is
+        for first in ["put down the duck", "put the duck in the bowl"]:
+            _, runs, _ = self.run_agent(ListBrain([P(first)], [V("next")]), ["timeout"],
+                                        extra=["--live"], grip_after_run=0.3)
+            self.assertEqual(runs, [first])
+        self.assertTrue(skills.may_start_holding("put the duck in the bowl", None))
+        self.assertFalse(skills.may_start_holding("put the duck next to the orange", None))
+
     def test_holding_skills_keep_the_object(self):
         # pick then put down / put in the bowl: the object stays in the gripper (round 2)
         for second in ["put down the duck", "put the duck in the bowl"]:
             _, runs, _ = self.run_agent(ListBrain([P("pick up the duck", second)], [V("next"), V("next")]),
                                         ["done", "timeout"], extra=["--live"], grip_after_run=40.0)
             self.assertEqual(runs, ["pick up the duck", second], second)  # no <release> between
-        # anything else after a pick still starts empty-handed
-        _, runs, _ = self.run_agent(ListBrain([P("pick up the duck", "push the orange left")],
-                                              [V("next"), V("next")]), ["done", "timeout"],
-                                    extra=["--live"], grip_after_run=40.0)
+        # anything else after a pick still starts empty-handed: without a put-down skill the
+        # agent drops the object at the hover ...
+        saved = skills.ENABLED
+        skills.ENABLED = [k for k in saved if k != "put_down"]
+        try:
+            _, runs, _ = self.run_agent(ListBrain([P("pick up the duck", "push the orange left")],
+                                                  [V("next"), V("next")]), ["done", "timeout"],
+                                        extra=["--live"], grip_after_run=40.0)
+        finally:
+            skills.ENABLED = saved
         self.assertEqual(runs[:3], ["pick up the duck", "<release>", "push the orange left"])
+        # ... with one, Claude replans and pi0.5 puts it down first (test_holding_replans_to_set_it_down)
 
     def test_final_check_decides_outcome(self):
         class NotDone(ListBrain):

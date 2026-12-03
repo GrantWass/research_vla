@@ -236,11 +236,37 @@ def run_command(command: str, brain, robot: Robot, args, log) -> str:
                 return "stopped"
             say(f"  warning: {msg} (dry run, continuing)")
         grip = snap.get("gripper_mm")
-        prev = history[-1]["prompt"] if history else None  # on a retry: this same prompt
+        # The subtask before this one in the current plan (None for its first step); on a retry,
+        # this same prompt. Agent notes in history ("(agent) ...") are not subtasks.
+        real = [h["prompt"] for h in history if not h["prompt"].startswith("(agent)")]
+        prev = (real[-1] if real else None) if (i > 0 or tries) else None
         if grip is not None and grip > args.release_mm and not skills.may_start_holding(prompt, prev):
             # Every skill was learned starting empty-handed: a retry with the object still in
-            # the jaws can't let go of it (2026-11-24, Rubik's cube). Drop it and start clean.
+            # the jaws can't let go of it (2026-11-24, Rubik's cube). With a put-down skill,
+            # replan so pi0.5 sets the object down (opening the gripper at the hover drops it
+            # from ~20 cm); without one, or out of replans, drop it and start clean.
             why = f"gripper at {grip:.0f} mm before '{prompt}'"
+            if "put_down" in skills.ENABLED and replans < args.replans:
+                replans += 1
+                history.append({"prompt": f"(agent) did not run '{prompt}'", "run": "skipped",
+                                "success": False,
+                                "observation": why + ": the arm is still holding an object, and that skill "
+                                "must start empty-handed. Set the held object down first."})
+                if args.live and args.auto_hover and (snap.get("hover_dev_deg") or 0) > args.home_dev:
+                    snap = move_to_hover(robot, log, "holding an object, before setting it down")
+                say(f"  {why}: still holding something, replanning to set it down",
+                    "Still holding something. Making a plan to set it down...")
+                plan = brain.plan(command, snap, history)
+                log("replan", {**asdict(plan), "why": why})
+                if plan.question:
+                    ask(plan.question)
+                    return "question"
+                if not plan.subtasks:
+                    say("  the new plan is empty. Stopping.", "Stopped.")
+                    return "stopped"
+                show_plan(plan)
+                i, tries = 0, 0
+                continue
             if args.live and args.auto_hover:
                 if (snap.get("hover_dev_deg") or 0) > args.home_dev:
                     snap = move_to_hover(robot, log, "to drop the held object")
