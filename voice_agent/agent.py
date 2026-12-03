@@ -40,7 +40,7 @@ from .brain import CODE_MODEL, MODEL, ClaudeBrain, ClaudeCodeBrain, Plan, Router
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEROBOT_PY = setting("LEROBOT_PY")  # env, then rig.env (NEW_MACHINE.md), then ~/lerobot_robot_piper/.venv
-EXAMPLES = ["pick up the duck", "put the orange in the bowl", "push the cube left"]  # shown at the start
+EXAMPLES = skills.EXAMPLES  # shown at the start; follows VOICE_SKILLS
 
 
 class Say:
@@ -450,8 +450,12 @@ def main(argv=None, brain=None, robot_cls=Robot) -> int:
             say("\ninterrupted: the arm holds where it stopped", "\nStopped. The arm is holding its position.")
         except Exception as e:  # keep the session alive for the next command
             outcome = "error"
+            err = f"{type(e).__name__}: {e}"
             say(f"error: {e}", f"Error: {e}")
-        log("end", {"outcome": outcome, "usage": getattr(brain, "usage", None)})
+        else:
+            err = None
+        log("end", {"outcome": outcome, **({"error": err} if err else {}),
+                    "usage": getattr(brain, "usage", None)})
         if args.verbose or outcome in ("error", "interrupted"):
             say.note(f"[{outcome}] log: {log_dir}")
         if args.text:

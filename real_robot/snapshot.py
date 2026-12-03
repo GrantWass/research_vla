@@ -83,6 +83,10 @@ def main(argv=None) -> int:
     ap.add_argument("--backend", default="piper", choices=["piper", "mock"])
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
+    import faulthandler
+
+    faulthandler.enable()  # a native crash (OpenCV / camera / CAN) prints where, instead of nothing
+    faulthandler.dump_traceback_later(20, exit=True)  # a hung camera read: traceback, then exit
 
     robot = connect(args.backend, load_config(args.config))
     try:

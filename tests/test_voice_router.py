@@ -1,3 +1,5 @@
+import os
+os.environ["VOICE_SKILLS"] = "all"  # the full set, whatever rig.env says
 """voice_agent router: commands that map to trained prompts skip Claude; anything unclear goes to Claude."""
 import os
 import sys

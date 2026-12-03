@@ -78,7 +78,41 @@ def may_start_holding(prompt: str, prev: str | None) -> bool:
     return False
 
 
-PROMPTS = all_prompts()
+# Which skills the loaded checkpoint was trained on: VOICE_SKILLS in rig.env (or the environment),
+# comma-separated SKILLS keys, e.g. "in_bowl,out_of_bowl,next_to" for run 6 (no push demos).
+# Unset or "all": every skill (runs 1-4).
+def enabled_skills() -> list[str]:
+    import os
+    import sys
+
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from real_robot.rig import setting
+
+    raw = setting("VOICE_SKILLS", "all").strip()
+    if raw in ("", "all"):
+        return list(SKILLS)
+    keys = [k.strip() for k in raw.split(",") if k.strip()]
+    bad = [k for k in keys if k not in SKILLS]
+    if bad:
+        raise ValueError(f"VOICE_SKILLS has unknown skills {bad}; known: {list(SKILLS)}")
+    return keys
+
+
+ENABLED = enabled_skills()
+SKILLS = {k: v for k, v in SKILLS.items() if k in ENABLED}
+PROMPTS = [p for p in all_prompts() if kind(p) in ENABLED]
+
+# Shown at startup ("Try: ..."): one per enabled skill, in this order.
+_EXAMPLE_BY_SKILL = {
+    "in_bowl": "put the duck in the bowl",
+    "out_of_bowl": "take the orange out of the bowl",
+    "next_to": "put the duck next to the rubik's cube",
+    "pick": "pick up the duck",
+    "push": "push the rubik's cube left",
+    "put_down": "put down the duck",
+    "stack": "put the duck in the bowl and then put the blue needoh on top of it",
+}
+EXAMPLES = [e for k, e in _EXAMPLE_BY_SKILL.items() if k in ENABLED][:3]
 
 # demos/generalist_v1 instructions (28), exactly as recorded
 TRAINED = {

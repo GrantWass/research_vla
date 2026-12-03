@@ -1,3 +1,5 @@
+import os
+os.environ["VOICE_SKILLS"] = "all"  # the full set, whatever rig.env says
 """voice_agent: skills, Claude request/response handling, agent loop. No API calls, no robot."""
 import json
 import os
